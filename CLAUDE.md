@@ -15,8 +15,7 @@ this repository for changes and updates the website from them, so what is on `ma
 website's source. The manager does not edit the website: what the website should say is written
 here.
 
-The TypeScript has released 1.0.0. The Java, the Python, the Go and the Rust each hold a first
-implementation, merged in their repositories, and the Java's 1.0.0 is being published. The
+Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust. The
 conformance suite's stated cases are written, in `conformance/cases/`, and each port's own test, its
 reader, asks them at a commit of this hub that the port pins. The comparison of ports is not
 written. The library holds no Unicode data that changes between versions: graphemes, normalization
@@ -235,8 +234,9 @@ before it is believed: `gh pr checks` can answer with an earlier commit's run. T
 - A prerelease is a port's own and carries no claim of alignment. Its spelling differs by
   ecosystem: `-SNAPSHOT` in Maven, `1.0.0-rc.0` on npm, `1.0.0rc1` and `1.0.0.dev0` on PyPI.
 - A new port joins at the current project version, once its reader passes the suite.
-- Where things stand is `README.md`'s table: the first project version is 1.0.0, released by the
-  TypeScript, being published by the Java, and reached by each other port when the owner says so.
+- Where things stand is `README.md`'s table: the first project version is 1.0.0, released by every
+  port. This repository is tagged `v1.0.0` on the owner's word. A later version is set in a port
+  only when the owner says so.
 
 ## Contributions
 

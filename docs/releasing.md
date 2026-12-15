@@ -18,22 +18,29 @@ the steps in that port's `CLAUDE.md`. What is common is here, and so is how the 
 
 ## Versions, and where each port stands
 
-The owner sets each port's 1.0.0 one port at a time, when the owner says so, and no port's version
-is set on another's word. What each port holds:
+All five ports have released 1.0.0, each by the owner's word for that port. The first project
+version is therefore released in every port. What each port holds, read from its repository:
 
-| Port       | What its build holds                                              | On its registry |
-| ---------- | ----------------------------------------------------------------- | --------------- |
-| Java       | `version = "1.0.0"` in `build.gradle.kts`, set and tagged       | being published |
-| TypeScript | `"version": "1.0.0"` in `package.json`, set and tagged         | 1.0.0           |
-| Python     | `0.0.0.dev0` in `pyproject.toml`, and `Private :: Do Not Upload`  | no              |
-| Go         | none: a module's version is its tag                               | no tag          |
-| Rust       | `0.0.0` and `publish = false` in `Cargo.toml`                     | no              |
+| Port       | Released | Tag `v1.0.0`, at | On `main` now                                    |
+| ---------- | -------- | ---------------- | ------------------------------------------------ |
+| Java       | 1.0.0    | `8c3c953`        | `1.0.1-SNAPSHOT`, the next development version   |
+| TypeScript | 1.0.0    | `d75ffea`        | `1.0.0`                                          |
+| Python     | 1.0.0    | `c6f7e1b`        | `1.0.0`; the next development version, 1.0.1.dev0, is an open pull request (#6) |
+| Go         | 1.0.0    | `7cf9385`        | none: a module's version is its tag              |
+| Rust       | 1.0.0    | `1a067d5`        | `1.0.0`                                          |
 
-The TypeScript's 1.0.0 is released: its `package.json` holds it, its changelog has the section
-`1.0.0`, and its tag `v1.0.0` is on the merge commit of the pull request that set it. The Java's
-1.0.0 is set in the same way, with its README naming `io.ltr8:ltr8-unicode-units:1.0.0`, and is
-being published on Maven Central. The others set theirs by the release's pull request, on the
-owner's word for that port, and each one's changelog names no version until then.
+The Java is on Maven Central, the TypeScript on npm, the Python on PyPI and the Rust on crates.io,
+by the owner's report; this repository asks no registry. The Rust's first version was published by
+the owner by hand. A later version of a port is the owner's word for that version of that port,
+and sets nothing before it.
+
+Still to come:
+
+- The Python's main moves to the next development version when the owner approves its pull request.
+- The Rust's next version comes through a trusted publisher and a `release.yml`, neither of which
+  is made yet.
+- The Go's CI sets `GOPRIVATE`, which is taken out now that the first tag is made.
+- This repository's tag `v1.0.0` and the milestone's closing (After, below).
 
 ## The rules every port keeps
 
@@ -69,20 +76,21 @@ Each by its own Releasing section, on the owner's word for that version of that 
 ### Java: Maven Central
 
 The release is one signed archive, which the owner uploads. A pull request sets `version` in
-`build.gradle.kts`, and its merge commit is tagged `v<version>`; the Java's 1.0.0 is at this point,
-with the bundle not yet made. On that tag
+`build.gradle.kts`, and its merge commit is tagged `v<version>`. On that tag
 `./gradlew centralBundle` makes `build/central/ltr8-unicode-units-<version>-central-bundle.zip`,
 the jars, the POM and the module metadata, each with its signature and checksums, and refuses a
 snapshot. The owner runs `scripts/upload-central-bundle.sh <the zip>`, with their own Central
 Portal user token in `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`. Central validates the
 bundle and holds it, and the owner publishes the held deployment in the Central Portal. Nothing
-else publishes it. A pull request then sets the next snapshot. The port's CI needs
+else publishes it. A pull request then sets the next snapshot, as `1.0.1-SNAPSHOT` now is. The
+port's CI needs
 `scripts/fetch-suite.sh` before `./gradlew build`, and so does a build on a desk.
 
 ### TypeScript: npm
 
-The first version is staged by the owner, signed in to npm, since a package that does not exist has
-no trusted publisher. The owner then makes the workflow the package's trusted publisher:
+The first version was staged by the owner, signed in to npm, since a package that does not exist
+has no trusted publisher. That is done. The step after it is the owner's making the workflow the
+package's trusted publisher, and it is not recorded here as done:
 
 ```bash
 npm trust github @ltr8/unicode-units --file release.yml \
@@ -98,23 +106,22 @@ approves it, with `npm stage approve <stage-id>` or on npmjs.com, under their se
 
 ### Python: PyPI
 
-Trusted publishing, with no token. Before the first tag the owner makes the environment `pypi` in
-the port's repository, with themselves as required reviewer and the tags `v*` alone admitted, and a
-pending trusted publisher on PyPI: owner `ltr8-io`, repository `ltr8-unicode-units-python`,
-workflow `release.yml`, environment `pypi`. A pull request sets `version` in PEP 440's spelling,
-and, the first time, removes the classifier `Private :: Do Not Upload` and gives the README its
-install line; its merge commit is tagged `v<version>`. The tag runs `release.yml`: it refuses a tag
-that is not the version or not on `main`, checks and builds on Python 3.11, and the job that
-uploads waits at the environment for the owner's approval. Approving it publishes. A pull request
-then sets the next development version.
+Trusted publishing, with no token. Before the first tag the owner made the environment `pypi` in the
+port's repository, with themselves as required reviewer and the tags `v*` alone admitted, and a
+pending trusted publisher on PyPI: owner `ltr8-io`, repository `ltr8-unicode-units-python`, workflow
+`release.yml`, environment `pypi`. Both are done. A pull request sets `version` in PEP 440's
+spelling; the first also removed the classifier `Private :: Do Not Upload` and gave the README its
+install line. Its merge commit is tagged `v<version>`. The tag runs `release.yml`: it refuses a tag
+that is not the version or not on `main`, checks and builds on Python 3.11, and the job that uploads
+waits at the environment for the owner's approval. Approving it publishes. A pull request then sets
+the next development version.
 
 ### Rust: crates.io
 
-The owner publishes the first version by hand, with a token of their own: crates.io has no pending
+The owner published the first version by hand, with a token of their own: crates.io has no pending
 publisher, so trusted publishing starts from the second version, set by the owner in the crate's
-settings. The port has no `release.yml` yet, and its Releasing section says the steps are not
-written. `Cargo.toml` holds `0.0.0` and `publish = false` until the owner agrees a version. A
-published crate is public at once and holds nothing for a review. Another crate that depends on
+settings. That is still to come, with the port's `release.yml`, which is not made yet. A published
+crate is public at once and holds nothing for a review. Another crate that depends on
 this one by `git` cannot be published, so this crate is published before any that depends on it.
 
 ### Go: a tag
@@ -122,29 +129,30 @@ this one by `git` cannot be published, so this crate is published before any tha
 A tag is the release: it is public and lasting the moment it is pushed, and the module proxy keeps
 what it is asked for. There is no registry, no upload and no workflow. No tag is made until every
 port of the project is ready to release that version, and pushing it is the owner's own act. The
-module is `ltr8.io/unicode-units`, and https://ltr8.io/unicode-units/ serves the `go-import` tag
-that points it at `ltr8-io/ltr8-unicode-units-go`. The port's CI sets `GOPRIVATE` to
-`github.com/ltr8-io/*,ltr8.io/*`, so that nothing is asked of the proxy before the first tag. The
-change before the tag gives the changelog's section its version and day, and takes from the README
-that nothing is released, with the `go get` line in its place. A tag is never moved or used again.
+Go's `v1.0.0` is made. The module is `ltr8.io/unicode-units`, and https://ltr8.io/unicode-units/
+serves the `go-import` tag that points it at `ltr8-io/ltr8-unicode-units-go`. Until the first tag
+the port's CI set `GOPRIVATE` to `github.com/ltr8-io/*,ltr8.io/*`, so that nothing was asked of the
+proxy; it is taken out after the first release, and is still in the port's CI. The change before the
+tag gives the changelog's section its version and day, and takes from the README that nothing is
+released, with the `go get` line in its place. A tag is never moved or used again.
 
 ## The order, and what the owner does at each stop
 
 1. ltr8-unicode-units is released before the libraries that depend on it, in all five ports, at one
-   version. The other libraries follow in any order.
-2. The owner says that the version is ready, for each port. Each port's release pull request is
-   made and merged by the manager, and a port's version is set by it, on that word and no earlier.
-3. In order of the stops:
+   version, and it is. The other libraries follow in any order.
+2. The owner says that a version is ready, for each port. Each port's release pull request is made
+   and merged by the manager, and a port's version is set by it, on that word and no earlier.
+3. The stops, as the first release went:
    1. **Java**: the bundle is made on the tag by `./gradlew centralBundle`. The owner uploads it
       with their own Central Portal token, and publishes the held deployment in the Central
-      Portal.
-   2. **TypeScript**: the owner stages the first version signed in and approves it, makes the
-      workflow the trusted publisher, and approves each later stage.
-   3. **Python**: the owner makes the `pypi` environment and the pending publisher once, and
-      approves the deployment at the environment.
-   4. **Rust**: the owner publishes the first version by hand.
+      Portal. Done for 1.0.0.
+   2. **TypeScript**: the owner stages the first version signed in and approves it. Done for
+      1.0.0. The owner makes the workflow the trusted publisher, and approves each later stage.
+   3. **Python**: the owner makes the `pypi` environment and the pending publisher once, which is
+      done, and approves the deployment at the environment, each version.
+   4. **Rust**: the owner publishes the first version by hand. Done for 1.0.0.
    5. **Go**: the owner pushes the tag, once every port of the project is ready to release that
-      version.
+      version. Done for 1.0.0.
 4. Where one port stops, no other is tagged on the strength of it: the word for one port is not
    the word for the next.
 
