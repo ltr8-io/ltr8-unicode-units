@@ -449,6 +449,7 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     past_last(w)
     f5_ff(w)
     positions(w)
+    replacement_character(w)
     lengths(w)
     lone_surrogates(w)
     bounds(w)
@@ -600,6 +601,25 @@ def positions(w: Writer) -> None:
                   "f0 9f 98 e2 82 ac f0 9f", "ed a0 80 e2 82", "41 e2 82 ac f4 90 80 80 c3",
                   "c3 a9 c3", "e2 82 ac e2 82 ac e2"]:  # fmt: skip
         w.octets(cases, "two-faults", bytes.fromhex(hexed))
+
+
+def replacement_character(w: Writer) -> None:
+    cases = w.family(
+        "replacement-character",
+        "Octets that encode U+FFFD itself, which are UTF-8, beside the characters next to it, after"
+        " runs of ASCII of every length about eight, and before and after octets that are no UTF-8,"
+        " so that a reader whose host's decoder writes U+FFFD for what it cannot read tells the two"
+        " apart.",
+    )
+    fffd = "\ufffd".encode()
+    for i, data in enumerate([fffd, b"a" + fffd + b"b", fffd * 3, fffd + "\ufffc\ufffe\uffff".encode(),
+                              "\u00e9".encode() + fffd + GRIN.encode()]):  # fmt: skip
+        w.octets(cases, f"accepted-{i + 1}", data)
+    for n in range(6, 18):
+        w.octets(cases, f"after-ascii-{n}", b"x" * n + fffd)
+    for i, hexed in enumerate(["ef bf", "ef", "ef bf bd ff", "ff ef bf bd", "ef bf bd ed a0 80",
+                               "ef bf bd ef bf", "ef bf bd 80", "78 78 78 78 78 78 78 ef bf bd c0 af"]):  # fmt: skip
+        w.octets(cases, f"refused-{i + 1}", bytes.fromhex(hexed))
 
 
 # The families of texts
