@@ -39,9 +39,9 @@ on the owner's word for that port, and each one's changelog names no version unt
 - **A release waits for the owner's word**, for that version of that port, and the word for one
   port is not the word for the next. It is the one thing in the project that does.
 - **A published version is permanent**, in every registry, and so is a Go module's tag.
-- **Only the owner publishes.** What an agent does ends at a version held by the registry and
-  shown to nobody: a validated deployment on Maven Central, a staged version on npm, a build
-  waiting at the `pypi` environment.
+- **Only the owner publishes.** What an agent does ends before the registry holds anything, or at
+  a version it holds and shows to nobody: a Java bundle made and left for the owner to upload, a
+  staged version on npm, a build waiting at the `pypi` environment.
 - **Where nothing holds a version, the owner's approval comes before it is sent.** crates.io makes
   a version public at once, and a Go module has no registry: its tag `vX.Y.Z` is the release,
   pushing it is the owner's own act, and none is made until every port is ready to release that
@@ -75,8 +75,8 @@ the jars, the POM and the module metadata, each with its signature and checksums
 snapshot. The owner runs `scripts/upload-central-bundle.sh <the zip>`, with their own Central
 Portal user token in `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`. Central validates the
 bundle and holds it, and the owner publishes the held deployment in the Central Portal. Nothing
-else publishes it. A pull request then sets the next snapshot. The
-port's CI needs `scripts/fetch-suite.sh` before `./gradlew build`, and so does a build on a desk.
+else publishes it. A pull request then sets the next snapshot. The port's CI needs
+`scripts/fetch-suite.sh` before `./gradlew build`, and so does a build on a desk.
 
 ### TypeScript: npm
 
@@ -151,8 +151,8 @@ that nothing is released, with the `go get` line in its place. A tag is never mo
 
 1. `README.md`'s table names the version each port has released.
 2. This repository is tagged `vX.Y.Z`, on the owner's word.
-3. Each issue of the milestone is closed, and the milestone with them. The owner makes the
-   milestone first. Those are the issues of
-   code: an issue of documentation or configuration was closed when its change was on `main`.
+3. Each issue of the milestone is closed, and the milestone with them. The milestone is made
+   first. Those are the issues of code: an issue of documentation or configuration was closed when
+   its change was on `main`.
 4. The branches merged for those issues are deleted, on GitHub and in the local clones, here and
    in each port.
