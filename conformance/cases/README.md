@@ -488,10 +488,10 @@ its octets read in order. The index formats refuse for one of two (Indexes).
 | `OUT_OF_RANGE` | an index format's `index` is below 0 or past the end | none: the reason names no position |
 | `INSIDE_CHARACTER` | the `index` of `code-point-index-of-utf16` or `code-point-index-of-octet` stands inside a character: between a surrogate pair's halves, or after the first octet of a sequence or of a maximal subpart | the start of that character |
 
-The index of the first three is always of the sequence's first octet, whichever of its octets
-breaks the rule. Their names are those of Python's three (`invalid start byte`, `invalid continuation byte`, `unexpected
-end of data`), whose `start` is the index; Rust's `Utf8Error` tells the same three apart. Section
-3.9 names none of them.
+The index of the first three is always of the sequence's first octet, whichever of its octets breaks
+the rule. Their names are those of Python's three (`invalid start byte`, `invalid continuation
+byte`, `unexpected end of data`), whose `start` is the index; Rust's `Utf8Error` tells the same
+three apart. Section 3.9 names none of them.
 
 ## The options
 
@@ -565,7 +565,8 @@ answer is computed from where the scan, or the widths above, start each code poi
 Python's codecs an index at a time: a text's first `index` code points encoded in UTF-16, its first
 `index` UTF-16 units decoded back, and octets decoded prefix by prefix with `errors="replace"`, whose
 count of code points grows where a sequence or a maximal subpart starts and nowhere else; the scan
-and the codecs are held to each other on those starts. A case is written only where the two agree. The reasons are named by the scan and held to Python's three.
+and the codecs are held to each other on those starts. A case is written only where the two agree.
+The reasons are named by the scan and held to Python's three.
 
 ## The tools
 
