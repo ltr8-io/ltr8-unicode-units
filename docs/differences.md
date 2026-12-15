@@ -103,9 +103,10 @@ None.
   hold no value below 0.
 - **A range clamps as Python's `re` clamps it.** `pos` and `endpos` are clamped to the text, a `pos`
   past the end is the end, and a negative one is 0, as `Pattern.search` reads them, but for a value
-  past `sys.maxsize`, which `re` refuses with an `OverflowError` and the Python clamps; no question
-  of the Python refuses a range. The Java and the TypeScript refuse a range outside the text. A
-  reader that is given a range passes it as it is.
+  outside the range of a `Py_ssize_t`, above `sys.maxsize` or below `-sys.maxsize - 1`, which `re`
+  refuses with an `OverflowError` and the Python clamps; no question of the Python refuses a range.
+  The Java and the TypeScript refuse a range outside the text. A reader that is given a range passes
+  it as it is.
 - **A `Utf8SyntaxError` is a `ValueError` in the Python.** It is no `UnicodeDecodeError`, whose
   `object` would hold the octets, and it holds the reason, the index and the subpart's length, with
   a message of numbers alone, as the contract's refusal holds nothing of its input.
