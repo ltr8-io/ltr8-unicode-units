@@ -409,10 +409,14 @@ stated once, by `utf8-text`. Every case of `utf8-text` that refuses has a case o
   that bounds a text. The count is the library's choice, and the `choice-lone-surrogate-octets`
   family holds every case that rests on it. A caller whose count must agree with what it writes
   refuses a lone surrogate first, with `first-lone-surrogate`.
-- **`first-lone-surrogate`** answers the index of the first code point from U+D800 to U+DFFF in
-  the text: a surrogate that is half of a pair is no code point of it. The index counts code
-  points, as the contract's indexes do, and a port converts its own, UTF-16 units in Java and
-  JavaScript, as it converts a refusal's. `{}` says the text holds none, which a port says in its
+- **`first-lone-surrogate`** answers the index of the first code point from U+D800 to U+DFFF in the
+  text: in a string held in UTF-16, a surrogate that is half of a pair is no code point of it. A
+  Python `str` holds code points, so a high surrogate followed by a low one is two lone surrogates
+  there (Where the ports differ on purpose). The index counts code points, as the contract's indexes
+  do, and a port converts its own, UTF-16 units in Java and JavaScript, as it converts a refusal's.
+  A reader whose `pos` counts code points finds the absolute UTF-16 index of a code point as the sum
+  of the UTF-16 units of the text before `pos` and of the code points from `pos` to it, a code point
+  of U+10000 and over counting two units. `{}` says the text holds none, which a port says in its
   own idiom: -1 in Java and TypeScript. A port whose string cannot hold a lone surrogate, as Go's
   and Rust's, has no such read, and declares `first_lone_surrogate` (The capabilities).
 - **A Go `string` that is no UTF-8** is outside the case format, which holds only texts, and the
