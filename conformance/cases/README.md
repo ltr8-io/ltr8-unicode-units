@@ -523,7 +523,7 @@ Every case of the eight formats holds its option, and the checker holds that.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 4,462 | its reads take a string, and none takes octets |
+| `octets` | 4,494 | its reads take a string, and none takes octets |
 | `lone_surrogates` | 1,292 | its string cannot hold a lone surrogate, or is octets |
 
 `utf16-units`, `utf8-text`, `utf8-maximal-subpart`, `octet-index-of-code-point` and
@@ -549,13 +549,14 @@ does not mark. Every port of this library reads octets.
 | [`overlong`](overlong.json) | 216 | Code points from U+0000 to U+FFFF written in more octets than UTF-8 gives them, alone, before a letter and after one | Table 3-7; RFC 3629 section 3 |
 | [`past-last`](past-last.json) | 96 | Values past U+10FFFF in four octets and in the five and six of the first UTF-8, beside U+10FFFF | Table 3-7; RFC 3629 section 3 |
 | [`positions`](positions.json) | 380 | Octets that are not UTF-8 after characters of each width, so that the index counts octets, and more than one fault, refused at the first | Table 3-7; this README, The reasons |
+| [`replacement-character`](replacement-character.json) | 100 | Octets that encode U+FFFD itself, which are UTF-8: alone, beside U+FFFC, U+FFFE and U+FFFF, after runs of ASCII of 6 to 17 octets, and before and after octets that are not UTF-8, so that a reader whose host's decoder writes U+FFFD for what it cannot read tells the two apart | Table 3-7; the surface, The host's own |
 | [`sampled`](sampled.json) | 2,320 | Octets and texts drawn at random from a fixed seed, each counted, judged and bounded about its count | as each case's format |
 | [`sampled-indexes`](sampled-indexes.json) | 592 | Texts and octets drawn at random from a fixed seed, converted at every index before a character and at the end | this README, Indexes |
 | [`surrogates`](surrogates.json) | 128 | Surrogates encoded in three octets, alone, in the pairs CESU-8 writes and cut short, and the scalar values either side | Table 3-7; RFC 3629 section 3 |
 | [`table-3-7`](table-3-7.json) | 2,180 | Every octet from 00 to FF as the first of a sequence, with each later octet at each edge of the range Table 3-7 gives it and either side | Table 3-7 |
 | [`truncation`](truncation.json) | 700 | A character of each row of Table 3-7 cut after each of its octets: at the end, before a letter, after one, twice, and before the whole character | Table 3-7; this README, The reasons |
 | [`utf16-indexes`](utf16-indexes.json) | 162 | The UTF-16 index of each code point of a text and the code point of each UTF-16 index before one, the end among them: ASCII, characters of each width, supplementary characters first, between and last, the empty text, and lone surrogates, a lone half of each kind first among them | this README, Indexes; Unicode section 3.9 |
-| Total | 9,570 | | |
+| Total | 9,670 | | |
 
 Every answer is computed twice, by `../tools/write_cases.py`'s own scan, written from this README,
 and by Python's codecs, which share nothing with it: octets by the UTF-8 codec, strict for the
