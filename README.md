@@ -1,6 +1,7 @@
-# ltr8-unicode-text
+# ltr8-unicode-units
 
-ltr8-unicode-text is a library of Unicode text, in several languages.
+ltr8-unicode-units measures and judges text in Unicode's units -- code points, UTF-8 octets and
+UTF-16 units -- and quotes it for messages, in several languages.
 
 The project is being set up. Its standards and its scope are not yet decided, nothing is written,
 and nothing is released. This repository is the project's hub, and will hold what the ports share
@@ -9,20 +10,20 @@ documentation of the ltr8 libraries is published at https://ltr8.io.
 
 ## The ports
 
-| Port       | Repository                                                                          |
-| ---------- | ----------------------------------------------------------------------------------- |
-| Java       | [ltr8-unicode-text-java](https://github.com/ltr8-io/ltr8-unicode-text-java)             |
-| TypeScript | [ltr8-unicode-text-typescript](https://github.com/ltr8-io/ltr8-unicode-text-typescript) |
-| Python     | [ltr8-unicode-text-python](https://github.com/ltr8-io/ltr8-unicode-text-python)         |
-| Go         | [ltr8-unicode-text-go](https://github.com/ltr8-io/ltr8-unicode-text-go)                 |
-| Rust       | [ltr8-unicode-text-rust](https://github.com/ltr8-io/ltr8-unicode-text-rust)             |
+| Port       | Repository                                                                                |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| Java       | [ltr8-unicode-units-java](https://github.com/ltr8-io/ltr8-unicode-units-java)             |
+| TypeScript | [ltr8-unicode-units-typescript](https://github.com/ltr8-io/ltr8-unicode-units-typescript) |
+| Python     | [ltr8-unicode-units-python](https://github.com/ltr8-io/ltr8-unicode-units-python)         |
+| Go         | [ltr8-unicode-units-go](https://github.com/ltr8-io/ltr8-unicode-units-go)                 |
+| Rust       | [ltr8-unicode-units-rust](https://github.com/ltr8-io/ltr8-unicode-units-rust)             |
 
 No port holds any code yet.
 
 ## Reporting a problem
 
 A report about any port, or about the project, is filed at
-[ltr8-io/ltr8-unicode-text/issues](https://github.com/ltr8-io/ltr8-unicode-text/issues). The
+[ltr8-io/ltr8-unicode-units/issues](https://github.com/ltr8-io/ltr8-unicode-units/issues). The
 ports' own repositories take no issues.
 
 ## Contributing
