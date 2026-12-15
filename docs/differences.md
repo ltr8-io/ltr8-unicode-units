@@ -59,3 +59,24 @@ None.
   Rust's `s.len()` and Python's `len(text)`, where the host answers the question exactly. The port
   then exports nothing for the row, and its reader asks the host's form, which the suite holds as it
   holds any port's.
+- **The Rust has no range arguments and no UTF-16 string forms.** A range of a text is the host's
+  own slice, `&octets[from..to]` or `&text[from..to]`, and a `&str` is UTF-8, so no question of the
+  Rust takes `from` and `to` or a UTF-16 string. A reader that is given a range slices the octets,
+  and adds `from` to a refusal's index.
+- **An index that is refused is an `OutOfRange` value in the Rust.** `utf8_index`,
+  `code_point_index`, `utf16_index`, `code_point_index_of_utf16` and `code_point_name` answer
+  `Err(OutOfRange)`, a value that holds neither the index nor the text, where the Java throws an
+  `IndexOutOfBoundsException` and the TypeScript a `RangeError`. A reader reads each as
+  `OUT_OF_RANGE`.
+- **`decode_utf8` returns the `&str` with no copy in the Rust.** The text borrows the octets, where
+  the Java and the TypeScript build a `String`. A refusal costs no more than a decode that is
+  accepted, and builds nothing the size of the input.
+- **A `Utf8Error` of the Rust carries the reason, the index and the subpart's length**, as the
+  Java's and the TypeScript's do. The Rust works the reason out from the host's `Utf8Error`, which
+  tells where the octets end inside a sequence (`error_len()` is `None`: `TRUNCATED`) and no more:
+  for any other, the octet at `valid_up_to()` is `INVALID_CONTINUATION` from `C2` to `F4`, and
+  `INVALID_START` otherwise.
+- **The Rust declares four capabilities** (`lone_surrogates`, `utf16_steps`, `first_lone_surrogate`
+  and `negative_options`), for the reasons in Capability declarations above. A `&str` holds no lone
+  surrogate, the steps read a UTF-16 index that a `&str` has none of, and a `usize` and a `u32`
+  hold no value below 0.
