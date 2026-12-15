@@ -1,0 +1,766 @@
+"""Writes the suite's families into ``../cases/``.
+
+usage: write_cases.py [--check]
+
+Every answer is computed here twice, by two means that share no code, and a case is written only
+where the two agree; a disagreement stops the writer, since one of them is wrong.
+
+- Octets: ``scan`` reads them by the Unicode Standard's Table 3-7, as ``../cases/README.md`` states
+  it, into well-formed sequences and maximal subparts. Python's UTF-8 codec reads them too: strict,
+  for the verdict, the text and the refusal (``UnicodeDecodeError``'s reason, ``start`` and
+  ``end``), and with ``errors="replace"``, which writes one U+FFFD a maximal subpart, for the
+  lengths. The two are held to each other on the text, the refusal, its subpart's length, the text
+  with each subpart replaced, and the code points and the UTF-16 units of that text.
+- Texts: the code points and the UTF-8 octets are counted from the code points by the README's
+  widths, and again by Python's ``utf-32-le`` and ``utf-8`` codecs with ``surrogatepass``, which
+  writes a lone surrogate in three octets as U+FFFD is written; the first lone surrogate is the
+  first code point in its range, and ``start`` of the ``UnicodeEncodeError`` that strict UTF-8
+  raises.
+- Quotations: ``quote_by_table`` quotes by the README's frozen table of escaped code points;
+  ``quote_by_category`` by the General_Category of Python's ``unicodedata`` (Cc, Cf, Zl, Zp, Cs),
+  the other assigned default ignorable code points by their names in ``unicodedata`` (the variation
+  selectors, the combining grapheme joiner, the Hangul fillers and the Khmer inherent vowels), the
+  reserved ranges, ``"`` and ``\\``. The second agrees with the frozen table for every code point
+  while Unicode assigns no invisible character outside the reserved ranges: it is so to Unicode
+  18.0, and a later Unicode that breaks it stops the writer at the case that shows it.
+
+A bound's answer is its count, computed twice as above, against the limit.
+
+``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
+"""
+
+from __future__ import annotations
+
+import random
+import sys
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import ltr8cases as lc  # noqa: E402
+
+BOUND = 40  # the code points a quotation writes before it writes `...`
+OCTET_FORMATS = ("utf8-text", "utf8-maximal-subpart", "code-points", "utf16-units")
+MORE = {"code-points-more-than": "max", "utf8-octets-more-than": "max"}
+FEWER = {"code-points-fewer-than": "min", "utf8-octets-fewer-than": "min"}
+EXTREMES = (0, 1, 2**31 - 1, 2**31, 2**32, lc.LARGEST)
+NEGATIVE = (-lc.LARGEST, -(2**31) - 1, -(2**31), -2, -1)
+GRIN = "\U0001f600"
+
+# Table 3-7, Well-Formed UTF-8 Byte Sequences: each row's first octets, and the range of the second
+# octet after one of them. Every octet after the second is 80 to BF.
+TABLE_3_7 = [
+    (0x00, 0x7F, None),
+    (0xC2, 0xDF, (0x80, 0xBF)),
+    (0xE0, 0xE0, (0xA0, 0xBF)),
+    (0xE1, 0xEC, (0x80, 0xBF)),
+    (0xED, 0xED, (0x80, 0x9F)),
+    (0xEE, 0xEF, (0x80, 0xBF)),
+    (0xF0, 0xF0, (0x90, 0xBF)),
+    (0xF1, 0xF3, (0x80, 0xBF)),
+    (0xF4, 0xF4, (0x80, 0x8F)),
+]
+
+# The README's table of the code points a quotation escapes, first and last of each range.
+ESCAPED = [
+    (0x0000, 0x001F), (0x0022, 0x0022), (0x005C, 0x005C), (0x007F, 0x009F), (0x00AD, 0x00AD),
+    (0x034F, 0x034F), (0x0600, 0x0605), (0x061C, 0x061C), (0x06DD, 0x06DD), (0x070F, 0x070F),
+    (0x0890, 0x0891), (0x08E2, 0x08E2), (0x115F, 0x1160), (0x17B4, 0x17B5), (0x180B, 0x180F),
+    (0x200B, 0x200F), (0x2028, 0x2029), (0x202A, 0x202E), (0x2060, 0x206F), (0x3164, 0x3164),
+    (0xD800, 0xDFFF), (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF), (0xFFA0, 0xFFA0), (0xFFF0, 0xFFFB),
+    (0x110BD, 0x110BD), (0x110CD, 0x110CD), (0x13430, 0x1343F), (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A), (0xE0000, 0xE0FFF),
+]  # fmt: skip
+# Where Unicode reserves room for default ignorable code points, a format character among them.
+RESERVED = [(0x2065, 0x2065), (0xFFF0, 0xFFF8), (0xE0000, 0xE0FFF)]
+CATEGORIES = frozenset({"Cc", "Cf", "Zl", "Zp", "Cs"})
+
+
+def ignorable_by_name(name: str) -> bool:
+    """An assigned default ignorable code point that is not Cf, known by its name in the UCD:
+    PropList's Variation_Selector and Other_Default_Ignorable_Code_Point."""
+    return (
+        name.startswith(
+            ("VARIATION SELECTOR-", "MONGOLIAN FREE VARIATION SELECTOR", "KHMER VOWEL INHERENT")
+        )
+        or name == "COMBINING GRAPHEME JOINER"
+        or ("HANGUL" in name and name.endswith("FILLER"))
+    )
+
+
+REASONS = {
+    "invalid start byte": "INVALID_START",
+    "invalid continuation byte": "INVALID_CONTINUATION",
+    "unexpected end of data": "TRUNCATED",
+}
+
+
+# The first means: the README's rules, as a scan.
+
+
+@dataclass(frozen=True)
+class Decoded:
+    """What octets are: their text where they are UTF-8, or the first refusal as (reason, index,
+    length); the text with each maximal subpart replaced; and the code points and UTF-16 units of
+    that text."""
+
+    text: str | None
+    refusal: tuple[str, int, int] | None
+    replaced: str
+    code_points: int
+    units: int
+
+
+def scan(data: bytes) -> Decoded:
+    """The octets read by Table 3-7, each maximal subpart one U+FFFD."""
+    pieces: list[int] = []
+    refusal = None
+    i = 0
+    while i < len(data):
+        lead = data[i]
+        row = next((r for r in TABLE_3_7 if r[0] <= lead <= r[1]), None)
+        if row is None:
+            pieces.append(0xFFFD)
+            refusal = refusal or ("INVALID_START", i, 1)
+            i += 1
+            continue
+        if row[2] is None:
+            pieces.append(lead)
+            i += 1
+            continue
+        length = 2 if lead < 0xE0 else 3 if lead < 0xF0 else 4
+        admitted, reason = 1, None
+        while admitted < length:
+            if i + admitted == len(data):
+                reason = "TRUNCATED"
+                break
+            low, high = row[2] if admitted == 1 else (0x80, 0xBF)
+            if not low <= data[i + admitted] <= high:
+                reason = "INVALID_CONTINUATION"
+                break
+            admitted += 1
+        if reason:
+            pieces.append(0xFFFD)
+            refusal = refusal or (reason, i, admitted)
+        else:
+            value = lead & (0x7F >> length)
+            for octet in data[i + 1 : i + length]:
+                value = value << 6 | octet & 0x3F
+            pieces.append(value)
+        i += admitted
+    replaced = "".join(map(chr, pieces))
+    units = sum(2 if c > 0xFFFF else 1 for c in pieces)
+    return Decoded(None if refusal else replaced, refusal, replaced, len(pieces), units)
+
+
+def width(c: int) -> int:
+    """The octets of a code point's UTF-8, a lone surrogate three, as U+FFFD."""
+    return 1 if c < 0x80 else 2 if c < 0x800 else 3 if c < 0x10000 else 4
+
+
+def quote_by_table(code_points: list[int]) -> str:
+    out = ['"']
+    for c in code_points[:BOUND]:
+        if any(first <= c <= last for first, last in ESCAPED):
+            out.append(f"\\u{c:04X}" if c <= 0xFFFF else f"\\u{{{c:X}}}")
+        else:
+            out.append(chr(c))
+    out.append('..."' if len(code_points) > BOUND else '"')
+    return "".join(out)
+
+
+# The second means: Python's codecs and Unicode data.
+
+
+def by_codecs(data: bytes) -> Decoded:
+    try:
+        text, refusal = data.decode("utf-8"), None
+    except UnicodeDecodeError as e:
+        text, refusal = None, (REASONS[e.reason], e.start, e.end - e.start)
+    replaced = data.decode("utf-8", "replace")
+    units = len(replaced.encode("utf-16-le")) // 2
+    return Decoded(text, refusal, replaced, len(replaced.encode("utf-32-le")) // 4, units)
+
+
+def quote_by_category(text: str) -> str:
+    def escaped(ch: str) -> str:
+        n = ord(ch)
+        reserved = any(a <= n <= b for a, b in RESERVED)
+        ignorable = ignorable_by_name(unicodedata.name(ch, ""))
+        if unicodedata.category(ch) in CATEGORIES or ch in '"\\' or reserved or ignorable:
+            digits = format(n, "X")
+            return "\\u" + (digits.rjust(4, "0") if n < 0x10000 else "{" + digits + "}")
+        return ch
+
+    return '"' + "".join(map(escaped, text[:BOUND])) + ("..." if text[BOUND:] else "") + '"'
+
+
+def first_unencodable(text: str) -> int | None:
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as e:
+        return e.start
+    return None
+
+
+# Cases
+
+
+def agree(what, first, second):
+    if first != second:
+        raise SystemExit(f"{what}: the scan answers {first!r}, Python's codecs {second!r}")
+    return first
+
+
+def decoded(data: bytes) -> Decoded:
+    return agree(data.hex(" "), scan(data), by_codecs(data))
+
+
+def is_lone(c: int) -> bool:
+    return 0xD800 <= c <= 0xDFFF
+
+
+class Writer:
+    """Collects the cases of the suite, each answer computed as the module's docstring says."""
+
+    def __init__(self):
+        self.families: list[lc.Family] = []
+        self.counters: dict[str, int] = {}
+
+    def family(self, name: str, about: str) -> list[dict]:
+        cases: list[dict] = []
+        self.families.append(lc.Family(name, about, cases))
+        return cases
+
+    def add(self, cases: list[dict], group: str, fmt: str, subject: dict, answer: dict,
+            options: dict | None = None) -> None:  # fmt: skip
+        family = self.families[-1].name
+        key = f"{family}.{group}.{fmt}"
+        self.counters[key] = self.counters.get(key, 0) + 1
+        case = {"id": f"{key}.{self.counters[key]}", "format": fmt}
+        if options:
+            case["options"] = options
+        case.update(subject)
+        case.update(answer)
+        cases.append(case)
+
+    def octets(self, cases: list[dict], group: str, data: bytes, formats=OCTET_FORMATS) -> None:
+        """The cases of octets, each format of ``formats`` asked of them. Octets that are UTF-8
+        are written as the text they encode, as the contract requires."""
+        d = decoded(data)
+        subject = {"input": d.text} if d.text is not None else {"octets": data.hex()}
+        for fmt in formats:
+            if fmt == "utf8-text":
+                if d.text is not None:
+                    answer = {"accepted": d.text}
+                else:
+                    reason, index, _ = d.refusal
+                    answer = {"refused": {"reason": reason, "index": index}}
+            elif fmt == "utf8-maximal-subpart":
+                answer = {"accepted": d.refusal[2] if d.refusal else 0}
+            elif fmt == "code-points":
+                answer = {"accepted": d.code_points}
+            elif fmt == "utf16-units":
+                answer = {"accepted": d.units}
+            elif fmt == "quotation":
+                pieces = [ord(c) for c in d.replaced]
+                first = quote_by_table(pieces)
+                answer = {"accepted": agree(data.hex(" "), first, quote_by_category(d.replaced))}
+            else:
+                raise ValueError(fmt)
+            self.add(cases, group, fmt, subject, answer)
+
+    def text(self, cases: list[dict], group: str, value, formats) -> None:
+        """The cases of a text, given as a string or as its code points."""
+        cps = lc.code_points(value)
+        s = "".join(map(chr, cps))
+        subject = {"input": lc.text(cps)}
+        lone = any(map(is_lone, cps))
+        for fmt in formats:
+            if fmt == "code-points":
+                n = agree(fmt, len(cps), len(s.encode("utf-32-le", "surrogatepass")) // 4)
+            elif fmt == "utf8-octets":
+                n = agree(fmt, sum(map(width, cps)), len(s.encode("utf-8", "surrogatepass")))
+            elif fmt == "utf16-units":
+                if lone:
+                    raise ValueError("a text holding a lone surrogate has no octets to read")
+                n = agree(fmt, sum(2 if c > 0xFFFF else 1 for c in cps),
+                          len(s.encode("utf-16-le")) // 2)  # fmt: skip
+            elif fmt == "first-lone-surrogate":
+                at = next((i for i, c in enumerate(cps) if is_lone(c)), None)
+                at = agree(fmt, at, first_unencodable(s))
+                n = {} if at is None else {"index": at}
+            elif fmt == "quotation":
+                n = agree(fmt, quote_by_table(cps), quote_by_category(s))
+            else:
+                raise ValueError(fmt)
+            self.add(cases, group, fmt, subject, {"accepted": n})
+
+    def bound(self, cases: list[dict], group: str, fmt: str, value, limit: int) -> None:
+        """The case of a bound: whether the count of ``value``, a text or octets, is more than
+        ``limit`` or fewer than it."""
+        if isinstance(value, bytes):
+            d = decoded(value)
+            count = d.code_points
+            subject = {"input": d.text} if d.text is not None else {"octets": value.hex()}
+        else:
+            cps = lc.code_points(value)
+            s = "".join(map(chr, cps))
+            if fmt.startswith("code-points"):
+                count = agree(fmt, len(cps), len(s.encode("utf-32-le", "surrogatepass")) // 4)
+            else:
+                count = agree(fmt, sum(map(width, cps)), len(s.encode("utf-8", "surrogatepass")))
+            subject = {"input": lc.text(cps)}
+        if fmt in MORE:
+            options, answer = {MORE[fmt]: limit}, count > limit
+        else:
+            options, answer = {FEWER[fmt]: limit}, count < limit
+        self.add(cases, group, fmt, subject, {"accepted": answer}, options)
+
+
+def families() -> tuple[list[lc.Family], list[lc.Family]]:
+    w = Writer()
+    table_3_7(w)
+    truncation(w)
+    overlong(w)
+    surrogates(w)
+    past_last(w)
+    f5_ff(w)
+    positions(w)
+    lengths(w)
+    lone_surrogates(w)
+    bounds(w)
+    choice_negative_limit(w)
+    choice_lone_surrogate_octets(w)
+    choice_quotation(w)
+    choice_byte_order_mark(w)
+    sampled(w)
+    return w.families, []
+
+
+# The families of octets
+
+
+def second_octets(lead: int) -> list[int]:
+    """The second octets at each edge of the lead's range in Table 3-7, and either side of it."""
+    low, high = next(r[2] for r in TABLE_3_7 if r[0] <= lead <= r[1])
+    edges = {0x7F, 0x80, low - 1, low, high, high + 1, 0xBF, 0xC0}
+    return sorted(e for e in edges if 0x7F <= e <= 0xC0)
+
+
+def table_3_7(w: Writer) -> None:
+    cases = w.family(
+        "table-3-7",
+        "Each octet that leads a sequence or does not, 00 to FF, with the octets after it at each"
+        " edge of the range Unicode's Table 3-7 gives them, and either side of it.",
+    )
+    for octet in range(0x80):
+        w.octets(cases, "ascii", bytes([octet]), ("utf8-text",))
+    w.octets(cases, "ascii-run", bytes(range(0x80)))
+    for lead in range(0x80, 0x100):
+        group = f"{lead:02x}"
+        if not 0xC2 <= lead <= 0xF4:
+            w.octets(cases, group, bytes([lead]))
+            w.octets(cases, group, bytes([lead, 0x80]))
+            continue
+        length = 2 if lead < 0xE0 else 3 if lead < 0xF0 else 4
+        low, high = next(r[2] for r in TABLE_3_7 if r[0] <= lead <= r[1])
+        for second in second_octets(lead):
+            fills = (0x80, 0xBF) if low <= second <= high and length > 2 else (0x80,)
+            for fill in fills:
+                w.octets(cases, group, bytes([lead, second] + [fill] * (length - 2)))
+        for at in range(2, length):
+            for octet in (0x7F, 0x80, 0xBF, 0xC0):
+                data = [lead, low] + [0x80] * (length - 2)
+                data[at] = octet
+                w.octets(cases, group, bytes(data))
+
+
+# A character of each row of Table 3-7, and the first and last of each length.
+SEQUENCES = ["\u0080", "\u00e9", "\u07ff", "\u0800", "\u0fff", "\u20ac", "\ud55c", "\ud7ff",
+             "\ue000", "\uffff", "\U00010000", GRIN, "\U00040000", "\U000fffff", "\U00100000",
+             "\U0010ffff"]  # fmt: skip
+
+
+def truncation(w: Writer) -> None:
+    cases = w.family(
+        "truncation",
+        "A character of each row of Table 3-7 cut after each of its octets: at the end of the"
+        " octets, before an ASCII letter, after one, and twice in a row.",
+    )
+    for ch in SEQUENCES:
+        encoded = ch.encode()
+        group = f"u{ord(ch):04x}"
+        for cut in range(1, len(encoded)):
+            head = encoded[:cut]
+            for data in (head, head + b"A", b"A" + head, head + head, head + encoded):
+                w.octets(cases, group, data)
+
+
+def overlong(w: Writer) -> None:
+    cases = w.family(
+        "overlong",
+        "Code points written in more octets than UTF-8 gives them, in two, three and four, the"
+        " least and the greatest of each and those a decoder has been tricked by.",
+    )
+    for value in (0x00, 0x2F, 0x41, 0x7F, 0x80, 0x7FF, 0x800, 0xFFFF):
+        for length in range(width(value) + 1, 5):
+            data = [0x80 | (value >> 6 * k) & 0x3F for k in range(length - 2, -1, -1)]
+            lead = (0xF00 >> length & 0xFF) | value >> 6 * (length - 1)
+            data = bytes([lead, *data])
+            group = f"{length}.u{value:04x}"
+            w.octets(cases, group, data)
+            w.octets(cases, group, data + b"A")
+            w.octets(cases, group, b"A" + data)
+
+
+def surrogates(w: Writer) -> None:
+    cases = w.family(
+        "surrogates",
+        "Surrogate code points encoded as UTF-8 would encode a scalar value, alone, in the pairs"
+        " CESU-8 writes, cut short, and the scalar values either side of them.",
+    )
+    for hexed in ["ed a0 80", "ed ad bf", "ed ae 80", "ed af bf", "ed b0 80", "ed bf bf",
+                  "ed a0 bd ed b8 80", "ed af bf ed bf bf", "ed b0 80 ed a0 80", "ed a0",
+                  "ed bf", "ed", "ed 9f bf", "ee 80 80", "ed 9f", "ed a0 80 80"]:  # fmt: skip
+        data = bytes.fromhex(hexed)
+        w.octets(cases, "alone", data)
+        w.octets(cases, "between", b"a" + data + b"b")
+
+
+def past_last(w: Writer) -> None:
+    cases = w.family(
+        "past-last",
+        "Values past U+10FFFF in four octets, from F4 90 and from F5 to F7, and in the five and six"
+        " octets of the first UTF-8, beside U+10FFFF itself.",
+    )
+    for hexed in ["f4 8f bf bf", "f4 90 80 80", "f4 bf bf bf", "f4 90", "f4 90 80", "f5 80 80 80",
+                  "f6 80 80 80", "f7 bf bf bf", "f8 88 80 80 80", "fb bf bf bf bf",
+                  "fc 84 80 80 80 80", "fd bf bf bf bf bf"]:  # fmt: skip
+        data = bytes.fromhex(hexed)
+        w.octets(cases, "alone", data)
+        w.octets(cases, "between", b"a" + data + b"b")
+
+
+def f5_ff(w: Writer) -> None:
+    cases = w.family(
+        "f5-ff",
+        "The octets F5 to FF, which UTF-8 never holds: after a character, in runs, as the octets of"
+        " a byte order mark in UTF-16 and UTF-32, and before octets that continue a sequence.",
+    )
+    for octet in range(0xF5, 0x100):
+        one = bytes([octet])
+        group = f"{octet:02x}"
+        for data in (b"a" + one, one + b"a", GRIN.encode() + one, one * 3, one + b"\x80\x80\x80",
+                     one + b"\xc2\x80"):  # fmt: skip
+            w.octets(cases, group, data)
+    for hexed in ["fe ff 00 41", "ff fe 41 00", "ff fe 00 00 41 00 00 00"]:
+        w.octets(cases, "byte-order-marks", bytes.fromhex(hexed))
+
+
+def positions(w: Writer) -> None:
+    cases = w.family(
+        "positions",
+        "Octets that are no UTF-8 after characters of each width, so that the index counts their"
+        " octets, and more than one fault, refused at the first.",
+    )
+    faults = [b"\xff", b"\x80", b"\xc0\xaf", b"\xe2\x82", b"\xe2\x82A", b"\xed\xa0\x80", b"\xf4\x90"]  # fmt: skip
+    for prefix in ("A", "\u00e9", "\u20ac", GRIN, "a\u00e9\u20ac" + GRIN, "\u20ac" * 100):
+        for fault in faults:
+            w.octets(cases, f"after-{width(ord(prefix[0]))}", prefix.encode() + fault)
+            w.octets(cases, f"between-{width(ord(prefix[0]))}", prefix.encode() + fault + b"z")
+    for hexed in ["41 ff 80", "c0 ff", "e2 82 ff", "f0 9f 98 80 ed a0 80", "80 e2 82", "e2 82 e2 82",
+                  "f0 9f 98 e2 82 ac f0 9f", "ed a0 80 e2 82", "41 e2 82 ac f4 90 80 80 c3",
+                  "c3 a9 c3", "e2 82 ac e2 82 ac e2"]:  # fmt: skip
+        w.octets(cases, "two-faults", bytes.fromhex(hexed))
+
+
+# The families of texts
+
+
+LENGTH_TEXTS = ["", "a", "\x00", "\x7f", "\u0080", "\u00e9", "\u07ff", "\u0800", "\u20ac",
+                "\ud7ff", "\ue000", "a\ufeff", "\ufffd", "\uffff", "\U00010000", GRIN,
+                "\U0010ffff", "abc", "a\u00e9\u20ac" + GRIN, GRIN * 3, "\u00e9" * 40,
+                "a\u00e9\u20ac" + GRIN * 2 + "z", ("x\u00e9\u20ac" + GRIN) * 250]  # fmt: skip
+
+
+def lengths(w: Writer) -> None:
+    cases = w.family(
+        "lengths",
+        "Texts of characters of each width and at each edge of a width, counted in code points,"
+        " in the UTF-8 octets of the text, and in the UTF-16 units those octets decode to.",
+    )
+    for i, text in enumerate(LENGTH_TEXTS):
+        w.text(cases, f"text-{i + 1}", text,
+               ("code-points", "utf8-octets", "utf16-units", "first-lone-surrogate"))  # fmt: skip
+
+
+LONE_TEXTS = [[0xD800], [0xDBFF], [0xDC00], [0xDFFF], [0x61, 0xD800], [0xD800, 0x61],
+              [0x61, 0xDC00, 0x62], [0xDC00, 0xD800], [0xD800, 0xD800], [0xDFFF, 0xDFFF],
+              [0x1F600, 0xDC00], [0xD800, 0x1F600], [0xD83D, 0x78], [0x78, 0xDE00],
+              [0xD7FF, 0xDFFF, 0xD800, 0xE000], [0x61] * 50 + [0xDBFF] + [0x62] * 50,
+              [0xE9, 0x20AC, 0x1F600, 0xDFFF], [0x1F600] * 3 + [0xD800] + [0x1F600] * 3,
+              [0xDC00, 0x61, 0xD800], [0xDBFF] * 5]  # fmt: skip
+
+
+def lone_surrogates(w: Writer) -> None:
+    cases = w.family(
+        "lone-surrogates",
+        "Texts holding a surrogate that pairs with none, high or low, alone and beside letters,"
+        " pairs and each other, each counted as one code point and found where it first is.",
+    )
+    for i, text in enumerate(LONE_TEXTS):
+        group = f"text-{i + 1}"
+        w.text(cases, group, text, ("code-points", "first-lone-surrogate"))
+        count = len(text)
+        for limit in sorted({0, count - 1, count, count + 1, 2 * count}):
+            w.bound(cases, group, "code-points-more-than", text, limit)
+            w.bound(cases, group, "code-points-fewer-than", text, limit)
+
+
+def limits(top: int, edges: set[int], sweep: bool) -> list[int]:
+    """Every limit from 0 to two past ``top`` where ``sweep``; otherwise ``edges`` and the one
+    either side of each. The extremes in both, and no limit below 0."""
+    chosen = set(range(top + 3)) if sweep else {e + d for e in edges for d in (-1, 0, 1)}
+    return sorted(c for c in chosen | set(EXTREMES) if c >= 0)
+
+
+def ceil4(n: int) -> int:
+    return -(-n // 4)
+
+
+BOUND_TEXTS = {"empty": "", "a": "a", "e-acute": "\u00e9", "euro": "\u20ac", "grin": GRIN,
+               "ab": "ab", "mixed": "a\u00e9\u20ac" + GRIN, "grins": GRIN * 3,
+               "e-acutes": "\u00e9" * 3, "euros": "\u20ac" * 4, "letters": "abcdefgh",
+               "long-grins": GRIN * 20, "long-mixed": ("ab\u00e9\u20ac" + GRIN) * 60,
+               "long-ascii": "a" * 300, "long-euros": "\u20ac" * 100}  # fmt: skip
+BOUND_OCTETS = {"ff": "ff", "cut": "e2 82", "grin-ff": "f0 9f 98 80 ff",
+                "surrogates": "ed a0 80 ed a0 80", "grins-80": "f0 9f 98 80 f0 9f 98 80 80",
+                "cut-grins": "f0 9f 98 f0 9f 98 f0 9f 98", "long": " ".join(["f0 9f 98 80"] * 30 + ["ff"] * 30)}  # fmt: skip
+
+
+def bounds(w: Writer) -> None:
+    cases = w.family(
+        "bounds",
+        "Whether a text, or octets, holds more or fewer code points than a limit, and a text more"
+        " or fewer UTF-8 octets, at every limit about the count, where its units alone settle it,"
+        " below zero and at the extremes.",
+    )
+    for name, text in BOUND_TEXTS.items():
+        cps = lc.code_points(text)
+        units = len(text.encode("utf-16-le")) // 2
+        octets = len(text.encode())
+        sweep = octets <= 16
+        top = max(octets, units)
+        edges = {len(cps), -(-units // 2), units, ceil4(octets), octets, 0}
+        for fmt in ("code-points-more-than", "code-points-fewer-than"):
+            for limit in limits(top, edges, sweep):
+                w.bound(cases, name, fmt, text, limit)
+        edges = {octets, units, 3 * units, 0}
+        for fmt in ("utf8-octets-more-than", "utf8-octets-fewer-than"):
+            for limit in limits(max(octets, 3 * units), edges, sweep):
+                w.bound(cases, name, fmt, text, limit)
+    for name, hexed in BOUND_OCTETS.items():
+        data = bytes.fromhex(hexed)
+        count = decoded(data).code_points
+        edges = {count, ceil4(len(data)), len(data), 0}
+        for fmt in ("code-points-more-than", "code-points-fewer-than"):
+            for limit in limits(len(data), edges, len(data) <= 16):
+                w.bound(cases, f"octets-{name}", fmt, data, limit)
+
+
+def choice_negative_limit(w: Writer) -> None:
+    cases = w.family(
+        "choice-negative-limit",
+        "Bounds at a limit below zero, which every count is more than and none fewer than, of"
+        " texts and octets, the extremes among them.",
+    )
+    texts = {"empty": "", "a": "a", "grin": GRIN, "mixed": "a\u00e9\u20ac" + GRIN, "lone": [0xD800]}
+    for name, text in texts.items():
+        for fmt in (*MORE, *FEWER):
+            if fmt.startswith("utf8") and name == "lone":
+                continue
+            for limit in NEGATIVE:
+                w.bound(cases, name, fmt, text, limit)
+    for name, hexed in {"ff": "ff", "cut": "e2 82"}.items():
+        for fmt in ("code-points-more-than", "code-points-fewer-than"):
+            for limit in NEGATIVE:
+                w.bound(cases, f"octets-{name}", fmt, bytes.fromhex(hexed), limit)
+
+
+def choice_lone_surrogate_octets(w: Writer) -> None:
+    cases = w.family(
+        "choice-lone-surrogate-octets",
+        "Texts holding a lone surrogate, which no UTF-8 encodes, counted in UTF-8 octets as the"
+        " three of the U+FFFD written in its place, and bounded so.",
+    )
+    for i, text in enumerate(LONE_TEXTS):
+        group = f"text-{i + 1}"
+        w.text(cases, group, text, ("utf8-octets",))
+        octets = sum(map(width, text))
+        for limit in sorted({0, octets - 3, octets - 1, octets, octets + 1, 3 * len(text)}):
+            w.bound(cases, group, "utf8-octets-more-than", text, limit)
+            w.bound(cases, group, "utf8-octets-fewer-than", text, limit)
+
+
+def edges_of_escaped() -> list[int]:
+    """The first and last code point of each escaped range, and each either side of it."""
+    edges = set()
+    for first, last in ESCAPED:
+        edges |= {first - 1, first, last, last + 1}
+    return sorted(e for e in edges if 0 <= e <= 0x10FFFF)
+
+
+def choice_quotation(w: Writer) -> None:
+    cases = w.family(
+        "choice-quotation",
+        "Quotations of texts and of octets: the forty code points written and the ellipsis after,"
+        " each escaped range at its edges and either side, the reserved ranges, the form of an"
+        " escape, and octets that are no UTF-8, each maximal subpart one U+FFFD.",
+    )
+    for c in edges_of_escaped():
+        w.text(cases, "edges", [c], ("quotation",))
+    for c in [0x2065, *range(0xFFF0, 0xFFF9), 0xE0000, 0xE0002, 0xE001F, 0xE0080, 0xE00FF,
+              0xE0100, 0xE01EF, 0xE01F0, 0xE0FFE, 0xE0FFF]:  # fmt: skip
+        w.text(cases, "reserved", [c], ("quotation",))
+    # Written as themselves: no-break and ideographic spaces, two fillers that are not default
+    # ignorable (Devanagari gap, Po; Khitan small script, Mn), U+FFFD, noncharacters, a private-use character, the last code point, a
+    # combining accent, a grin and an apostrophe.
+    for c in [0xA0, 0x3000, 0xA8F9, 0x16FE4, 0xFFFD, 0xFFFE, 0xFFFF, 0xE000, 0x10FFFF, 0x301,
+              0x1F600, 0x27]:  # fmt: skip
+        w.text(cases, "as-itself", [c], ("quotation",))
+    mixed = "\u0007\u0085\u200b\U000e0001\u2028\u2029\u115f\u3164\uffa0\u034f\ufe0f\u00e9"
+    for text in ["", "a", '"', "\\", "\"\\'", "a\nb", "tab\there", mixed, [0x7, 0xD800, 0x61, 0xDC00],
+                 "\u202eevil\u202c", "\u2066x\u2069", "a\u200db", "\ufeffbom", "\U000e0041\U000e007f",
+                 "\U0001d173x\U0001d17a", "\U000110bd\U000110cd", "\U00013430", "\U0001bca0"]:  # fmt: skip
+        w.text(cases, "escapes", text, ("quotation",))
+    for text in ["a" * 39, "a" * 40, "a" * 41, "a" * 39 + GRIN, "a" * 39 + GRIN + "b",
+                 "a" * 40 + GRIN, "a" * 39 + "\n", "a" * 39 + "\n" + "b", "a" * 40 + "\n",
+                 [0x61] * 39 + [0xD800], [0x61] * 39 + [0xD800, 0x62], [0x61] * 40 + [0xDC00],
+                 GRIN * 40, GRIN * 41, "\x00" * 40, "\x00" * 41, "\u20ac" * 45,
+                 "\u0007" + "a" * 1000, "\U000e0001" * 41]:  # fmt: skip
+        w.text(cases, "bound", text, ("quotation",))
+    for hexed in ["ff", "61 62 ff 63", "ed a0 80 21", "e2 82 41", "c0 af", "f4 90 80 80",
+                  "80 80", "e2 82", "f0 9f 98", "ed a0 bd ed b8 80", "fe ff", "c2", "41 e2 82 ac c3",
+                  "e2 80 8b", "e2 80 ae", "ef bb bf", "22 5c", "0a 0d 09"]:  # fmt: skip
+        w.octets(cases, "octets", bytes.fromhex(hexed), ("quotation",))
+    for data in [b"\xff" * 39, b"\xff" * 40, b"\xff" * 41, b"a" * 39 + b"\xe2\x82",
+                 b"a" * 39 + b"\xe2\x82A", b"a" * 39 + b"\xe2\x82\xff", (GRIN * 40).encode() + b"\xff",
+                 (GRIN * 41).encode(), b"\xed\xa0\x80" * 14, b"\xf0\x9f\x98" * 40 + b"\xff",
+                 b"\xf0\x9f\x98" * 41]:  # fmt: skip
+        w.octets(cases, "octets-bound", data, ("quotation",))
+    rng = random.Random(0x40)
+    pool = [0x22, 0x5C, 0x0A, 0x7F, 0x85, 0xAD, 0x200B, 0x2028, 0x202E, 0x2065, 0xFEFF, 0xFFF9,
+            0xE0001, 0xE0100, 0xD800, 0xDC00, 0x61, 0x7A, 0xE9, 0x20AC, 0x1F600, 0x3164]  # fmt: skip
+    for _ in range(60):
+        cps: list[int] = []
+        for _ in range(rng.randrange(60)):
+            c = rng.choice(pool)
+            if cps and 0xD800 <= cps[-1] <= 0xDBFF and 0xDC00 <= c <= 0xDFFF:
+                c = 0x61
+            cps.append(c)
+        w.text(cases, "sampled", cps, ("quotation",))
+    for _ in range(40):
+        w.octets(cases, "sampled-octets", random_octets(rng), ("quotation",))
+
+
+def choice_byte_order_mark(w: Writer) -> None:
+    cases = w.family(
+        "choice-byte-order-mark",
+        "Octets that begin with EF BB BF, UTF-8's byte order mark, decoded as the U+FEFF it is and"
+        " kept, alone, before a character, twice, cut short, and not at the start.",
+    )
+    for hexed in ["ef bb bf", "ef bb bf 41", "ef bb bf ef bb bf", "ef bb bf f0 9f 98 80", "ef bb",
+                  "ef bb bf ff", "41 ef bb bf"]:  # fmt: skip
+        w.octets(cases, "octets", bytes.fromhex(hexed))
+    w.text(cases, "text", "\ufeffa", ("utf16-units",))
+    for limit in (0, 1, 2):
+        w.bound(cases, "text", "code-points-more-than", "\ufeffa", limit)
+        w.bound(cases, "text", "code-points-fewer-than", "\ufeffa", limit)
+
+
+# Sampled
+
+ADVERSARIAL = [0x00, 0x41, 0x7F, 0x80, 0x8F, 0x90, 0x9F, 0xA0, 0xBF, 0xC0, 0xC1, 0xC2, 0xDF, 0xE0,
+               0xE1, 0xEC, 0xED, 0xEE, 0xEF, 0xF0, 0xF1, 0xF3, 0xF4, 0xF5, 0xF7, 0xF8, 0xFF]  # fmt: skip
+
+
+def random_octets(rng: random.Random) -> bytes:
+    """Random octets, octets at the edges of Table 3-7, or the UTF-8 of random code points with an
+    octet changed."""
+    n = rng.randrange(13)
+    kind = rng.randrange(3)
+    if kind == 0:
+        return bytes(rng.randrange(256) for _ in range(n))
+    if kind == 1:
+        return bytes(rng.choice(ADVERSARIAL) if rng.randrange(2) else 0x80 + rng.randrange(0x40)
+                     for _ in range(n))  # fmt: skip
+    cps = [rng.randrange(0x110000) for _ in range(rng.randrange(5))]
+    data = bytearray("".join(chr(0x78 if is_lone(c) else c) for c in cps).encode())
+    if data and rng.randrange(2):
+        data[rng.randrange(len(data))] = rng.choice(ADVERSARIAL)
+    return bytes(data)
+
+
+def random_text(rng: random.Random) -> list[int]:
+    cps: list[int] = []
+    for _ in range(rng.randrange(16)):
+        kind = rng.randrange(6)
+        if kind == 0:
+            c = rng.randrange(0x80)
+        elif kind == 1:
+            c = rng.randrange(0x80, 0x800)
+        elif kind == 2:
+            c = rng.randrange(0x800, 0x10000)
+        elif kind == 3:
+            c = rng.randrange(0x10000, 0x110000)
+        elif kind == 4:
+            c = rng.choice([0xD800, 0xDBFF, 0xDC00, 0xDFFF, 0xD83D, 0xDE00])
+        else:
+            c = rng.choice([0x7F, 0x80, 0x7FF, 0x800, 0xFFFF, 0x10000, 0x10FFFF, 0xFFFD])
+        if cps and 0xD800 <= cps[-1] <= 0xDBFF and 0xDC00 <= c <= 0xDFFF:
+            c = 0x41
+        cps.append(c)
+    return cps
+
+
+def sampled(w: Writer) -> None:
+    cases = w.family(
+        "sampled",
+        "Octets and texts drawn at random from a fixed seed: octets of any value, at the edges of"
+        " Table 3-7, and the UTF-8 of random characters with an octet changed; texts of each width,"
+        " lone surrogates among them; each counted, judged and bounded about its count.",
+    )
+    rng = random.Random(0x1F600)
+    for _ in range(200):
+        data = random_octets(rng)
+        w.octets(cases, "octets", data)
+        count = decoded(data).code_points
+        limit = max(0, count + rng.choice([-1, 0, 1]))
+        w.bound(cases, "octets", "code-points-more-than", data, limit)
+        w.bound(cases, "octets", "code-points-fewer-than", data, limit)
+    for _ in range(200):
+        cps = random_text(rng)
+        lone = any(map(is_lone, cps))
+        formats = ("code-points", "first-lone-surrogate")
+        if not lone:
+            formats += ("utf8-octets", "utf16-units")
+        w.text(cases, "texts", cps, formats)
+        limit = max(0, len(cps) + rng.choice([-1, 0, 1]))
+        w.bound(cases, "texts", "code-points-more-than", cps, limit)
+        w.bound(cases, "texts", "code-points-fewer-than", cps, limit)
+        if not lone:
+            limit = max(0, sum(map(width, cps)) + rng.choice([-1, 0, 1]))
+            w.bound(cases, "texts", "utf8-octets-more-than", cps, limit)
+            w.bound(cases, "texts", "utf8-octets-fewer-than", cps, limit)
+
+
+def main() -> None:
+    lc.main_write(HERE, families)
+
+
+if __name__ == "__main__":
+    main()
