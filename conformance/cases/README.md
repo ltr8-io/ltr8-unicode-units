@@ -316,7 +316,8 @@ port's class or method; [`../../docs/surface.md`](../../docs/surface.md) gives e
 | `code-point-index-of-octet` | The code-point index of the octet at `index` of octets, in the text they decode to, or of their end | octets alone | an integer; or refused |
 
 The four bounds answer whether: `accepted` is `true` or `false`, and no case of theirs refuses.
-`utf8-text` and the four index formats are the only formats that refuse.
+`utf8-text` refuses octets that are not UTF-8, and the four index formats an index outside the
+text. No other format refuses.
 
 ### Texts and octets
 
@@ -448,27 +449,27 @@ it.
 
 An API's index is its host's own: UTF-16 units in Java and JavaScript, octets in Go and Rust, code
 points in Python. What a person reads, a message or a diagnostic, states code points. Converting
-between the two, both ways, is a question of this library, and so is its refusal; the four index
-formats ask it.
+between the two, both ways, is a question of this library; the four index formats ask it.
 
 - **Each takes `index`** in the unit it names and answers in the other: the code point at that
-  index, or the UTF-16 unit or octet a code point starts at. The end of the text is an index both
-  ways, its length in that unit. `accepted` is the answer, an integer in the unit the format
-  answers in, and a reader converts no part of it: it is a value, not one of the contract's indexes.
+  index, or the UTF-16 unit or octet a code point starts at. `accepted` is the answer, an integer
+  in the unit the format answers in, and a reader converts no part of it: it is a value, not one of
+  the contract's indexes.
+- **The end of the text is an index**, both ways: its length in that unit.
+- **An index inside a character answers that character's start**, the character the index falls
+  in: between a surrogate pair's halves, the pair's code point; after the first octet of a UTF-8
+  sequence or of a maximal subpart, that sequence's or subpart's. So an index within a fault that
+  begins the text answers 0. The conversion mostly words a position for a person while a fault is
+  reported, and the character the index falls in is the truthful answer there, where a refusal
+  would replace the fault with another. Rounding down is the library's choice: some hosts' counts
+  round up, as Java's `String.codePointCount(0, i)` does, naming the next character. The
+  `choice-inside-character` family holds every case that rests on it.
+- **An index below 0 or past the end** is refused `OUT_OF_RANGE`, with no index.
 - **A lone surrogate is one code point**, and one UTF-16 unit, as the contract's text values hold.
   `utf16-index-of-code-point` and `code-point-index-of-utf16` read such texts; the two octet formats
   never do, since such a text has no octets.
 - **Octets that are not UTF-8 count each maximal subpart one code point**, as `code-points` counts
   them: `E2 82 41` is two code points, at octets 0 and 2, and `ED A0 80` three.
-- **An index below 0 or past the end** is refused `OUT_OF_RANGE`, with no index.
-- **An index inside a character is refused, never rounded**: between a surrogate pair's halves, or
-  after the first octet of a UTF-8 sequence or of a maximal subpart. It is refused
-  `INSIDE_CHARACTER` at the character's start, its index counted as the contract counts a
-  refusal's: in code points into an `input`, so the pair's code point, or the character's where a
-  port reads the input as its UTF-8 and converts the index to octets; in octets into `octets`, the
-  subpart's first octet. A library could round such an index to the character's start instead, as
-  some hosts' own counts do; refusing it is this library's choice, and the
-  `choice-inside-character` family holds every case that rests on it.
 - **In a read of a range**, as Java's `(…, from, to, index)`, the unit index, UTF-16 or octets, is
   absolute and the code-point index counts from `from`: a reader asking a case of a range adds the
   range's start to the unit index, the option of `code-point-index-of-utf16` and
@@ -478,7 +479,7 @@ formats ask it.
 ## The reasons
 
 `utf8-text` refuses for one of three reasons: which check of Table 3-7 the sequence fails first,
-its octets read in order. The index formats refuse for one of two (Indexes).
+its octets read in order. The index formats refuse for one, `OUT_OF_RANGE` (Indexes).
 
 | Reason | What is wrong | `index` |
 |---|---|---|
@@ -486,7 +487,6 @@ its octets read in order. The index formats refuse for one of two (Indexes).
 | `INVALID_CONTINUATION` | an octet after the first is outside the range the table gives it there: not 80 to BF, or after E0, ED, F0 or F4 outside that octet's narrower range | the first octet of the sequence |
 | `TRUNCATED` | the octets end inside a sequence whose octets so far the table admits | the first octet of the sequence |
 | `OUT_OF_RANGE` | an index format's `index` is below 0 or past the end | none: the reason names no position |
-| `INSIDE_CHARACTER` | the `index` of `code-point-index-of-utf16` or `code-point-index-of-octet` stands inside a character: between a surrogate pair's halves, or after the first octet of a sequence or of a maximal subpart | the start of that character |
 
 The index of the first three is always of the sequence's first octet, whichever of its octets breaks
 the rule. Their names are those of Python's three (`invalid start byte`, `invalid continuation
@@ -498,8 +498,8 @@ three apart. Section 3.9 names none of them.
 The option of a bound is the limit its question is asked of, and that of an index format the index
 it converts; neither is a parser's. No option makes a parser that refuses, and no case refuses its
 options or names a constraint. No case is refused for a limit. An index outside the text is refused
-for the reason `OUT_OF_RANGE`, which, like an index inside a character, is the question's answer
-about this text and not a rule the option breaks.
+for the reason `OUT_OF_RANGE`, which is the question's answer about this text and not a rule the
+option breaks.
 
 | Option | Format | Counts | Where a case does not set it |
 |---|---|---|---|
@@ -520,8 +520,8 @@ Every case of the eight formats holds its option, and the checker holds that.
 
 | Capability | Cases | A port lacks it where |
 |---|---:|---|
-| `octets` | 4,447 | its reads take a string, and none takes octets |
-| `lone_surrogates` | 1,288 | its string cannot hold a lone surrogate, or is octets |
+| `octets` | 4,462 | its reads take a string, and none takes octets |
+| `lone_surrogates` | 1,292 | its string cannot hold a lone surrogate, or is octets |
 
 `utf16-units`, `utf8-text`, `utf8-maximal-subpart`, `octet-index-of-code-point` and
 `code-point-index-of-octet` read octets alone, so a port that lacked
@@ -534,14 +534,14 @@ does not mark. Every port of this library reads octets.
 |---|---:|---|---|
 | [`bounds`](bounds.json) | 1,050 | The four bounds at every limit from 0 to past the most a text's units allow, or at each edge of what they allow and either side, and at the extremes | this README, The bounds |
 | [`choice-byte-order-mark`](choice-byte-order-mark.json) | 35 | Octets that begin with EF BB BF, decoded and counted with the U+FEFF kept, where RFC 3629 section 6 lets a decoder take it for a signature and strip it, as the WHATWG Encoding Standard's UTF-8 decode does | this README, UTF-8 |
-| [`choice-inside-character`](choice-inside-character.json) | 192 | An index inside a character, refused and never rounded: between a surrogate pair's halves, at each octet within a sequence of two, three and four octets and within a maximal subpart, and within random texts and octets | this README, Indexes |
+| [`choice-inside-character`](choice-inside-character.json) | 195 | An index inside a character, answered with the start of the character it falls in: between a surrogate pair's halves, at each octet within a sequence of two, three and four octets and within a maximal subpart, a fault that begins the octets among them, and within random texts and octets | this README, Indexes |
 | [`choice-lone-surrogate-octets`](choice-lone-surrogate-octets.json) | 228 | Texts holding a lone surrogate counted in UTF-8 octets, each lone surrogate three, and bounded so | this README, Counting a text |
 | [`choice-negative-limit`](choice-negative-limit.json) | 110 | The four bounds at limits below zero, -1 to -(2^53 - 1), of texts and octets | this README, The bounds |
 | [`choice-quotation`](choice-quotation.json) | 306 | Quotations: each escaped range at its edges and either side, the reserved ranges, code points written as themselves, the form of an escape, the 40 code points and the `...`, octets that are not UTF-8, and texts drawn at random | this README, The quotation |
 | [`f5-ff`](f5-ff.json) | 276 | The octets F5 to FF after a character, before one, in runs, before continuation octets, and as the octets of a UTF-16 or UTF-32 byte order mark | Unicode section 3.9, Table 3-7 |
 | [`lengths`](lengths.json) | 92 | Texts of characters of each width and at each edge of a width, counted in code points, UTF-8 octets and UTF-16 units | Unicode sections 3.9 and 3.4; RFC 3629 |
 | [`lone-surrogates`](lone-surrogates.json) | 224 | Texts holding lone surrogates, high and low, alone, beside letters, pairs and each other: counted, found, and bounded in code points | Unicode sections 3.4 and 3.8; this README, Counting a text |
-| [`octet-indexes`](octet-indexes.json) | 180 | The octet index of each code point of a text's UTF-8 and of octets that are not UTF-8, and the code point of each octet that starts one, the end among them: `ED A0 80`, `E2 82 41`, `F0 9F 98` and `C0 AF` alone, between characters and together | this README, Indexes; Unicode section 3.9 |
+| [`octet-indexes`](octet-indexes.json) | 192 | The octet index of each code point of a text's UTF-8 and of octets that are not UTF-8, and the code point of each octet that starts one, the end among them: `ED A0 80`, `E2 82 41`, `F0 9F 98` and `C0 AF` alone, between characters and together, and `80`, `BF` and each of those four as the first character, at 0 | this README, Indexes; Unicode section 3.9 |
 | [`out-of-range-indexes`](out-of-range-indexes.json) | 88 | Each index format at -1, one past the end, and -(2^31) and 2^31 - 1, of the empty text, texts of each width, a lone surrogate and octets that are not UTF-8 | this README, Indexes |
 | [`overlong`](overlong.json) | 216 | Code points from U+0000 to U+FFFF written in more octets than UTF-8 gives them, alone, before a letter and after one | Table 3-7; RFC 3629 section 3 |
 | [`past-last`](past-last.json) | 96 | Values past U+10FFFF in four octets and in the five and six of the first UTF-8, beside U+10FFFF | Table 3-7; RFC 3629 section 3 |
@@ -551,8 +551,8 @@ does not mark. Every port of this library reads octets.
 | [`surrogates`](surrogates.json) | 128 | Surrogates encoded in three octets, alone, in the pairs CESU-8 writes and cut short, and the scalar values either side | Table 3-7; RFC 3629 section 3 |
 | [`table-3-7`](table-3-7.json) | 2,180 | Every octet from 00 to FF as the first of a sequence, with each later octet at each edge of the range Table 3-7 gives it and either side | Table 3-7 |
 | [`truncation`](truncation.json) | 700 | A character of each row of Table 3-7 cut after each of its octets: at the end, before a letter, after one, twice, and before the whole character | Table 3-7; this README, The reasons |
-| [`utf16-indexes`](utf16-indexes.json) | 158 | The UTF-16 index of each code point of a text and the code point of each UTF-16 index before one, the end among them: ASCII, characters of each width, supplementary characters first, between and last, the empty text, and lone surrogates | this README, Indexes; Unicode section 3.9 |
-| Total | 9,551 | | |
+| [`utf16-indexes`](utf16-indexes.json) | 162 | The UTF-16 index of each code point of a text and the code point of each UTF-16 index before one, the end among them: ASCII, characters of each width, supplementary characters first, between and last, the empty text, and lone surrogates, a lone half of each kind first among them | this README, Indexes; Unicode section 3.9 |
+| Total | 9,570 | | |
 
 Every answer is computed twice, by `../tools/write_cases.py`'s own scan, written from this README,
 and by Python's codecs, which share nothing with it: octets by the UTF-8 codec, strict for the
@@ -563,8 +563,9 @@ last with `surrogatepass`, which writes a lone surrogate in three octets; and qu
 `unicodedata`'s General_Category of each code point in place of the frozen table. An index format's
 answer is computed from where the scan, or the widths above, start each code point, and again by
 Python's codecs an index at a time: a text's first `index` code points encoded in UTF-16, its first
-`index` UTF-16 units decoded back, and octets decoded prefix by prefix with `errors="replace"`,
-whose count of code points grows where a sequence or a maximal subpart starts and nowhere else; the
+`index` UTF-16 units decoded back, a pair cut in half ending in its high surrogate, and octets
+decoded prefix by prefix with `errors="replace"`, whose count of code points grows where a sequence
+or a maximal subpart starts and nowhere else, and less one names the character a prefix cuts; the
 scan and the codecs are held to each other on those starts. A case is written only where the two
 agree. The reasons are named by the scan and held to Python's three.
 

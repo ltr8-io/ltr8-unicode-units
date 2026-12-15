@@ -1,4 +1,4 @@
-{"family": "octet-indexes", "about": "The octet index of each code-point index of a text's UTF-8, or of octets that are no UTF-8, and the code-point index of each octet index that starts a sequence or a maximal subpart, the end among them, each maximal subpart one code point.", "cases": [
+{"family": "octet-indexes", "about": "The octet index of each code-point index of a text's UTF-8, or of octets that are no UTF-8, and the code-point index of each octet index that starts a sequence or a maximal subpart, the end among them, each maximal subpart one code point, first among them.", "cases": [
 {"id": "octet-indexes.empty.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "input": "", "accepted": 0},
 {"id": "octet-indexes.empty.code-point-index-of-octet.1", "format": "code-point-index-of-octet", "options": {"index": 0}, "input": "", "accepted": 0},
 {"id": "octet-indexes.ascii.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "input": "index", "accepted": 0},
@@ -178,5 +178,17 @@
 {"id": "octet-indexes.octets-all.code-point-index-of-octet.6", "format": "code-point-index-of-octet", "options": {"index": 6}, "octets": "eda080e28241f09f98c0af", "accepted": 5},
 {"id": "octet-indexes.octets-all.code-point-index-of-octet.7", "format": "code-point-index-of-octet", "options": {"index": 9}, "octets": "eda080e28241f09f98c0af", "accepted": 6},
 {"id": "octet-indexes.octets-all.code-point-index-of-octet.8", "format": "code-point-index-of-octet", "options": {"index": 10}, "octets": "eda080e28241f09f98c0af", "accepted": 7},
-{"id": "octet-indexes.octets-all.code-point-index-of-octet.9", "format": "code-point-index-of-octet", "options": {"index": 11}, "octets": "eda080e28241f09f98c0af", "accepted": 8}
+{"id": "octet-indexes.octets-all.code-point-index-of-octet.9", "format": "code-point-index-of-octet", "options": {"index": 11}, "octets": "eda080e28241f09f98c0af", "accepted": 8},
+{"id": "octet-indexes.first-80.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "octets": "8041", "accepted": 0},
+{"id": "octet-indexes.first-80.code-point-index-of-octet.1", "format": "code-point-index-of-octet", "options": {"index": 0}, "octets": "8041", "accepted": 0},
+{"id": "octet-indexes.first-bf.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "octets": "bf41", "accepted": 0},
+{"id": "octet-indexes.first-bf.code-point-index-of-octet.1", "format": "code-point-index-of-octet", "options": {"index": 0}, "octets": "bf41", "accepted": 0},
+{"id": "octet-indexes.first-c0-af.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "octets": "c0af", "accepted": 0},
+{"id": "octet-indexes.first-c0-af.code-point-index-of-octet.1", "format": "code-point-index-of-octet", "options": {"index": 0}, "octets": "c0af", "accepted": 0},
+{"id": "octet-indexes.first-ed-a0-80.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "octets": "eda080", "accepted": 0},
+{"id": "octet-indexes.first-ed-a0-80.code-point-index-of-octet.1", "format": "code-point-index-of-octet", "options": {"index": 0}, "octets": "eda080", "accepted": 0},
+{"id": "octet-indexes.first-f0-9f-98.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "octets": "f09f98", "accepted": 0},
+{"id": "octet-indexes.first-f0-9f-98.code-point-index-of-octet.1", "format": "code-point-index-of-octet", "options": {"index": 0}, "octets": "f09f98", "accepted": 0},
+{"id": "octet-indexes.first-e2-82-41.octet-index-of-code-point.1", "format": "octet-index-of-code-point", "options": {"index": 0}, "octets": "e28241", "accepted": 0},
+{"id": "octet-indexes.first-e2-82-41.code-point-index-of-octet.1", "format": "code-point-index-of-octet", "options": {"index": 0}, "octets": "e28241", "accepted": 0}
 ]}

@@ -1,4 +1,4 @@
-{"family": "utf16-indexes", "about": "The UTF-16 index of each code-point index of a text and the code-point index of each UTF-16 index before a character, the end among them, of characters of each width, supplementary characters first, between and last, and lone surrogates.", "cases": [
+{"family": "utf16-indexes", "about": "The UTF-16 index of each code-point index of a text and the code-point index of each UTF-16 index before a character, the end among them, of characters of each width, supplementary characters first, between and last, and lone surrogates, first among them.", "cases": [
 {"id": "utf16-indexes.empty.utf16-index-of-code-point.1", "format": "utf16-index-of-code-point", "options": {"index": 0}, "input": "", "accepted": 0},
 {"id": "utf16-indexes.empty.code-point-index-of-utf16.1", "format": "code-point-index-of-utf16", "options": {"index": 0}, "input": "", "accepted": 0},
 {"id": "utf16-indexes.ascii.utf16-index-of-code-point.1", "format": "utf16-index-of-code-point", "options": {"index": 0}, "input": "index", "accepted": 0},
@@ -156,5 +156,9 @@
 {"id": "utf16-indexes.lone-9.code-point-index-of-utf16.3", "format": "code-point-index-of-utf16", "options": {"index": 2}, "input": [233, 57343, 8364, 128512, 55296], "accepted": 2},
 {"id": "utf16-indexes.lone-9.code-point-index-of-utf16.4", "format": "code-point-index-of-utf16", "options": {"index": 3}, "input": [233, 57343, 8364, 128512, 55296], "accepted": 3},
 {"id": "utf16-indexes.lone-9.code-point-index-of-utf16.5", "format": "code-point-index-of-utf16", "options": {"index": 5}, "input": [233, 57343, 8364, 128512, 55296], "accepted": 4},
-{"id": "utf16-indexes.lone-9.code-point-index-of-utf16.6", "format": "code-point-index-of-utf16", "options": {"index": 6}, "input": [233, 57343, 8364, 128512, 55296], "accepted": 5}
+{"id": "utf16-indexes.lone-9.code-point-index-of-utf16.6", "format": "code-point-index-of-utf16", "options": {"index": 6}, "input": [233, 57343, 8364, 128512, 55296], "accepted": 5},
+{"id": "utf16-indexes.first-dc00.utf16-index-of-code-point.1", "format": "utf16-index-of-code-point", "options": {"index": 0}, "input": [56320, 97], "accepted": 0},
+{"id": "utf16-indexes.first-dc00.code-point-index-of-utf16.1", "format": "code-point-index-of-utf16", "options": {"index": 0}, "input": [56320, 97], "accepted": 0},
+{"id": "utf16-indexes.first-d800.utf16-index-of-code-point.1", "format": "utf16-index-of-code-point", "options": {"index": 0}, "input": [55296, 97], "accepted": 0},
+{"id": "utf16-indexes.first-d800.code-point-index-of-utf16.1", "format": "code-point-index-of-utf16", "options": {"index": 0}, "input": [55296, 97], "accepted": 0}
 ]}

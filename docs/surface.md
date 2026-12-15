@@ -63,18 +63,17 @@ functions whose names carry the unit, from one entry point.
 
 ## Indexes
 
-| Question                                                                 | Format                                                   | Java                                                                                                                                                                 | TypeScript |
-| ------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| The UTF-16 index of a text's code point at an index, or of its end       | `utf16-index-of-code-point`                              | `Utf16.index(CharSequence text, int codePointIndex)` → `int`                                                                                                         | to come    |
-| The code-point index of a text's UTF-16 unit at an index, or of its end  | `code-point-index-of-utf16`                              | `CodePoints.index(CharSequence text, int utf16Index)` → `int`                                                                                                        | to come    |
-| The octet index of UTF-8 octets' code point at an index, or of their end | `octet-index-of-code-point`                              | `Utf8.index(byte[] \| ByteBuffer octets, int codePointIndex)` → `int`                                                                                                | to come    |
-| The code-point index of UTF-8 octets' octet at an index, or of their end | `code-point-index-of-octet`                              | `CodePoints.index(byte[] \| ByteBuffer octets, int octetIndex)` → `int`                                                                                              | to come    |
-| An index below 0 or past the end, refused                                | each index format                                        | `IndexOutOfBoundsException`, read as `OUT_OF_RANGE`                                                                                                                  | to come    |
-| An index inside a character, refused                                     | `code-point-index-of-utf16`, `code-point-index-of-octet` | `InsideCharacterException`, an `IllegalArgumentException`, read as `INSIDE_CHARACTER`; its `index()` is where the character begins, in the unit the method was given | to come    |
+| Question                                                                 | Format                                                   | Java                                                                     | TypeScript |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------ | ---------- |
+| The UTF-16 index of a text's code point at an index, or of its end       | `utf16-index-of-code-point`                              | `Utf16.index(CharSequence text, int codePointIndex)` → `int`             | to come    |
+| The code-point index of a text's UTF-16 unit at an index, or of its end  | `code-point-index-of-utf16`                              | `CodePoints.index(CharSequence text, int utf16Index)` → `int`            | to come    |
+| The octet index of UTF-8 octets' code point at an index, or of their end | `octet-index-of-code-point`                              | `Utf8.index(byte[] \| ByteBuffer octets, int codePointIndex)` → `int`    | to come    |
+| The code-point index of UTF-8 octets' octet at an index, or of their end | `code-point-index-of-octet`                              | `CodePoints.index(byte[] \| ByteBuffer octets, int octetIndex)` → `int`  | to come    |
+| An index below 0 or past the end, refused                                | each index format                                        | `IndexOutOfBoundsException`, read as `OUT_OF_RANGE`                      | to come    |
+| An index inside a character                                              | `code-point-index-of-utf16`, `code-point-index-of-octet` | answers the start of the character the index falls in, with no exception | to come    |
 
 Each has a range form `(…, from, to, index)`, in which the code-point index counts from `from` and
-the UTF-16 or octet index is absolute. A reader maps Java's two exceptions to the two reasons, and
-checks `InsideCharacterException.index()` against the case's index as the contract converts it.
+the UTF-16 or octet index is absolute. A reader maps `IndexOutOfBoundsException` to `OUT_OF_RANGE`.
 
 ## Beyond the suite
 
