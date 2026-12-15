@@ -82,13 +82,13 @@ None.
   `string(b)`, which copies. `Check` asks the host's `utf8.Valid` first and goes on to the
   library's own scan of Table 3-7 only for octets that are refused, for the reason and the place:
   an accepted text costs the host's pass, and a refusal the host's pass to the fault and the scan.
-- **A Go `string` that is not UTF-8 is answered as the text its octets decode to, awaiting the
-  owner.** A `string` may hold any octets. The Go reads one that is no UTF-8 as a decoder that
-  writes one U+FFFD for each maximal subpart does: it counts each subpart one code point and one
-  UTF-16 unit, and `utf8-octets` is its length, `len(s)`, which is the octets of the string and
-  not of the text it decodes to. No case asks any of these of a string, since the case format
-  holds only texts. The answer is the plan's recommendation in ltr8-io-standards'
-  `docs/unicode-units-ports.md` until the owner decides it, and the Go's README says so.
+- **A Go `string` that is not UTF-8 is answered as the text its octets decode to, by the owner's
+  decision of 2026-12-15.** A `string` may hold any octets. The Go reads one that is no UTF-8 as a
+  decoder that writes one U+FFFD for each maximal subpart does: it counts each subpart one code
+  point and one UTF-16 unit, and `utf8-octets` is its length, `len(s)`, which is the octets of the
+  string and not of the text it decodes to. No case asks any of these of a string, since the case
+  format holds only texts. The decision is recorded in ltr8-io-standards'
+  `docs/unicode-units-ports.md`, and the Go's README states it. A later version may revisit it.
 - **`decode_utf8` returns the `&str` with no copy in the Rust.** The text borrows the octets, where
   the Java and the TypeScript build a `String`. A refusal costs no more than a decode that is
   accepted, and builds nothing the size of the input.

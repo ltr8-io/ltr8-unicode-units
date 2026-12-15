@@ -420,10 +420,10 @@ stated once, by `utf8-text`. Every case of `utf8-text` that refuses has a case o
   own idiom: -1 in Java and TypeScript. A port whose string cannot hold a lone surrogate, as Go's
   and Rust's, has no such read, and declares `first_lone_surrogate` (The capabilities).
 - **A Go `string` that is no UTF-8** is outside the case format, which holds only texts, and the
-  suite asks no case of it. Awaiting the owner's decision, a Go port answers `utf8-octets` of it
-  with its length in octets, `len(s)`, and the UTF-16 formats (`utf16-units` and the indexes) as
-  the text that a decoder writing one U+FFFD for each maximal subpart makes: each subpart is one
-  code point and one UTF-16 unit.
+  suite asks no case of it. By the owner's decision of 2026-12-15, a Go port answers
+  `utf8-octets` of it with its length in octets, `len(s)`, and the UTF-16 formats (`utf16-units`
+  and the indexes) as the text that a decoder writing one U+FFFD for each maximal subpart makes:
+  each subpart is one code point and one UTF-16 unit.
 
 ### The bounds
 
