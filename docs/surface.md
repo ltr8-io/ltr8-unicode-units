@@ -1,0 +1,78 @@
+# The questions, and what each port calls them
+
+A port is the same questions in its language's idiom. This is the map: a question in the first
+column is asked of every port that has it, under the name its row gives. The second column is the
+format of [`../conformance/cases/README.md`](../conformance/cases/README.md) that asks it, named for
+the question and never for a class or a method, so that a port's names can change and the suite's
+cannot. A name a port adds or changes is added or changed here in the same change.
+
+The names are those of the two implementations that exist, neither released and neither yet in its
+port's repository: the Java's in `io.ltr8.unicode.units`, built in ltr8-io-tson-java's
+`ltr8-unicode-units` module, and the TypeScript's in ltr8-io-tson-typescript's
+`packages/tson/src/unicode-units`. In Java each question has a whole form and a range form
+`(…, from, to)`, and each that reads octets takes a `byte[]` or a `ByteBuffer`, the buffer read by
+absolute index from its position to its limit. In TypeScript `from` and `to` are optional
+arguments of the one function, and octets are a `Uint8Array`. The TypeScript's modules are the
+Java's classes, `codePoints.ts`, `utf8.ts`, `utf16.ts` and `quote.ts`, each exporting plain
+functions whose names carry the unit, from one entry point.
+
+## Counting
+
+| Question                                             | Format        | Java                                                | TypeScript                    |
+| ---------------------------------------------------- | ------------- | --------------------------------------------------- | ----------------------------- |
+| The code points in a text                            | `code-points` | `CodePoints.length(CharSequence)` → `int`           | `codePointLength(string)`     |
+| The code points in the text UTF-8 octets decode to   | `code-points` | `CodePoints.length(byte[])`, `(ByteBuffer)` → `int` | `codePointLength(Uint8Array)` |
+| The UTF-16 units in the text UTF-8 octets decode to  | `utf16-units` | `Utf16.length(byte[])`, `(ByteBuffer)` → `int`      | `utf16Length(Uint8Array)`     |
+| The octets of a text's UTF-8, a lone surrogate three | `utf8-octets` | `Utf8.length(CharSequence)` → `long`                | `utf8Length(string)`          |
+
+## Bounds
+
+| Question                                                            | Format                   | Java                                                    | TypeScript                                              |
+| ------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------- | ------------------------------------------------------- |
+| Whether a text, or UTF-8 octets, holds more than `max` code points  | `code-points-more-than`  | `CodePoints.isLongerThan(CharSequence \                 | byte[] \                                                |
+| Whether a text, or UTF-8 octets, holds fewer than `min` code points | `code-points-fewer-than` | `CodePoints.isShorterThan(CharSequence \                | byte[] \                                                |
+| Whether a text's UTF-8 is more than `max` octets                    | `utf8-octets-more-than`  | `Utf8.isLongerThan(CharSequence, long max)`             | `isLongerThanUtf8Bytes(string, max)`                    |
+| Whether a text's UTF-8 is fewer than `min` octets                   | `utf8-octets-fewer-than` | `Utf8.isShorterThan(CharSequence, long min)`            | `isShorterThanUtf8Bytes(string, min)`                   |
+| A limit below zero                                                  | `choice-negative-limit`  | answered: more than it is `true`, fewer than it `false` | answered: more than it is `true`, fewer than it `false` |
+
+## Lone surrogates
+
+| Question                                            | Format                 | Java                                                             | TypeScript                                           |
+| --------------------------------------------------- | ---------------------- | ---------------------------------------------------------------- | ---------------------------------------------------- |
+| The index of a text's first lone surrogate, or none | `first-lone-surrogate` | `Utf16.loneSurrogateIndex(CharSequence)` → a UTF-16 index, or -1 | `loneSurrogateIndex(string)` → a UTF-16 index, or -1 |
+
+## UTF-8
+
+| Question                                                       | Format                 | Java                                                                                            | TypeScript                                      |
+| -------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| The text UTF-8 octets encode, raising a refusal                | `utf8-text`            | `Utf8.decode(byte[] \                                                                           | ByteBuffer)` → `String`                         |
+| Whether octets are UTF-8, raising a refusal and making no text | `utf8-text`            | `Utf8.check(byte[] \                                                                            | ByteBuffer)`                                    |
+| Whether octets are UTF-8                                       | `utf8-text`            | `Utf8.isValid(byte[] \                                                                          | ByteBuffer)`                                    |
+| The refusal raised                                             | `utf8-text`            | `Utf8SyntaxException`, an `IllegalArgumentException`                                            | `Utf8SyntaxError`, a `SyntaxError`              |
+| Its reason                                                     | `utf8-text`            | `reason()` → `Utf8SyntaxException.Reason`: `INVALID_START`, `INVALID_CONTINUATION`, `TRUNCATED` | `reason` → `Utf8Reason`, the same three strings |
+| Its index, the first octet of the sequence refused             | `utf8-text`            | `index()`                                                                                       | `index`                                         |
+| The octets of the sequence's maximal subpart                   | `utf8-maximal-subpart` | `length()`                                                                                      | `length`                                        |
+
+## Quoting
+
+| Question                      | Format      | Java                                | TypeScript              |
+| ----------------------------- | ----------- | ----------------------------------- | ----------------------- |
+| The quotation of a text       | `quotation` | `Quote.of(CharSequence)` → `String` | `quote(string)`         |
+| The quotation of UTF-8 octets | `quotation` | `Quote.of(byte[] \                  | ByteBuffer)` → `String` |
+
+## Beyond the suite
+
+A port exports the questions above and nothing else: for a library this stable an export is a
+promise every port keeps, so a question becomes one only with a form in every port and cases
+here. One export is a question no case asks yet: the code point at an index within a range,
+the Java's `CodePoints.at(CharSequence, index, to)` and the TypeScript's
+`codePointAt(string, index, to)`.
+
+Each port may hold more for its own use and its own tests, unexported. The TypeScript holds, in
+its modules and marked internal, the code point before an index and stepping by one, a pair's
+code point, a code point's UTF-16 and UTF-8 lengths, the surrogate and scalar-value predicates,
+whether the unit at an index is a lone surrogate, conversions between UTF-16 and code-point
+indexes, the UTF-8 refusal answered without raising, a decode that answers nothing where it
+refuses, the length of one sequence, `encodeUtf8`, `codePointName`, the quotation's bound, and
+the ASCII predicate and lower-casing. Which of them a caller needs, and so whether one becomes a
+question, is for the owner to decide.
