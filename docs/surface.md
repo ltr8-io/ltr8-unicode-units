@@ -80,17 +80,28 @@ to `OUT_OF_RANGE`.
 
 A port answers a question with its host's own implementation wherever that is faster than the port's
 scan, for every question of this library: a strict UTF-8 decoder, a code-point count, a length in
-UTF-8. The host's implementation is held to the suite as the port's own code is, so a port uses it
-only where it answers alike: it refuses what the suite refuses and nothing else, keeps a byte order
-mark, and counts a lone surrogate and a maximal subpart as the suite counts them. Where it answers
-less, the port's scan answers the rest: a host's decoder that refuses names no reason or index, so
-the port's scan runs after the refusal to find them, and a text the decoder accepts is never
-scanned.
+UTF-8. Faster is measured on the runtimes the port supports, at sizes from a short token to a
+megabyte, and holds at the short sizes too, which are most of what a caller asks.
 
-A port asks whether its host has the implementation where a host may not: a JavaScript runtime
-without `TextDecoder` is read by the port's own scan. Which of the host's implementations a port
-uses, and the measurements that chose it, are the port's to record, in its README beside its
-figures.
+The host's implementation is used only where it answers alike: it refuses what the suite refuses and
+nothing else, keeps a byte order mark, and counts a lone surrogate and a maximal subpart as the
+suite counts them. That is easy to miss: Java's `String.getBytes(UTF_8)` writes an unpaired
+surrogate as `?`, one octet, where the suite counts three, so its length is not `utf8-octets`;
+JavaScript's `TextEncoder` writes U+FFFD, three, and agrees.
+
+Where the host's implementation throws, the port's scan answers, the text or the refusal: the host's
+throw is never itself the port's answer. A host's decoder that refuses names no reason or index, and
+may throw where it cannot read the input at all, as a browser's `TextDecoder` does for a view of
+shared memory; the scan finds what the octets are. Octets the host reads are never scanned.
+
+A bound answers from the text's length wherever the length settles it, reading nothing, however long
+the text. Only where it does not, where the text is no longer than a few times the limit, may a
+host's count of the whole text take the place of the scan.
+
+A port asks whether its host has the implementation where a host may not, and a JavaScript runtime
+without `TextDecoder` is read by the port's own scan. A port with such a fallback asks the suite of
+both paths. Which of the host's implementations a port uses, and the measurements that chose it, are
+the port's to record, in its README or, until it has one, where the port is held.
 
 ## Beyond the suite
 
