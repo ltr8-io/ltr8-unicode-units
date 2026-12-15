@@ -1,0 +1,73 @@
+name: A wrong answer or a disagreement
+description: >-
+  A text or octets and a question on which a port is wrong, or on which two ports disagree.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A report of a text or octets and a question on which a port answers wrongly, or on which
+        two ports answer differently. A report of wrong documentation, or a proposal, is a blank
+        issue.
+
+        Write octets as hexadecimal. Write a character that is hard to see, or that a web page
+        would alter, as its code point: U+00A0, U+202E, U+D800.
+  - type: dropdown
+    id: ports
+    attributes:
+      label: Ports
+      description: Each port you tried.
+      multiple: true
+      options:
+        - Java (io.ltr8:ltr8-unicode-units)
+        - TypeScript (@ltr8/unicode-units)
+        - Python (ltr8-unicode-units on PyPI)
+        - Go (ltr8.io/unicode-units)
+        - Rust (ltr8-unicode-units on crates.io)
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: The version of each port you tried, and of the runtime it ran on.
+      placeholder: |
+        Java: io.ltr8:ltr8-unicode-units, the version or commit, on its JDK
+        TypeScript: @ltr8/unicode-units, the version or commit, on its Node
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: The text or the octets
+      description: >-
+        The text as code points, or the octets as hexadecimal, exactly as passed to the port,
+        without the quoting of any language.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: The question
+      description: >-
+        What was asked: the method or function, and its other arguments, a limit, an index or a
+        range.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen, and why
+      description: >-
+        The answer, and what in the Unicode Standard or the hub's contract says so, where you can
+        point to it. Where two ports disagree and you cannot tell which is right, say so.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: For each port you tried, the answer it gave, or the error it threw.
+    validations:
+      required: true

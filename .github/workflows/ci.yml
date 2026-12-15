@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  suite:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-26.04
+    # A tool that never ends would otherwise hold a job for six hours.
+    timeout-minutes: 10
+    strategy:
+      # One Python failing says nothing of the other.
+      fail-fast: false
+      matrix:
+        # 3.12 is the oldest Python the writer's check of the quotation passes on: it asks the
+        # runtime's codecs, and 3.11 carries Unicode 14, which lacks U+1343F. The other is the
+        # newest released line and moves with each release.
+        python: ['3.12', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      # The version the tools were formatted with.
+      - name: Install ruff
+        run: python -m pip install ruff==0.17.7
+
+      - name: Lint the tools
+        run: ruff check conformance/tools
+
+      - name: Format the tools
+        run: ruff format --check conformance/tools
+
+      # The families are what write_cases.py writes, and no case is edited by hand.
+      - name: The cases are what the writer writes
+        run: python conformance/tools/write_cases.py --check
+
+      # The contract, the formats, the README's table of families and counts, and the writer.
+      - name: Check the suite
+        run: python conformance/tools/check.py
+
+      # A checker that passes a suite with breaches in it checks nothing. Each step plants one kind
+      # of fault in a copy and expects the fault it names, so that another failure is no pass.
+      - name: The checker reports planted breaches of the layout
+        run: |
+          python conformance/tools/ltr8cases.py plant --kind layout --out "$RUNNER_TEMP/layout"
+          if out="$(python conformance/tools/check.py --cases "$RUNNER_TEMP/layout" 2>&1)"; then
+            echo "::error::check.py passed a suite with planted breaches"
+            exit 1
+          fi
+          echo "$out"
+          grep -qF 'bounds.json: not laid out as the contract lays a file out' <<<"$out"
+
+      - name: The writer reports planted wrong answers
+        run: |
+          cp -R conformance "$RUNNER_TEMP/suite"
+          python conformance/tools/ltr8cases.py plant --kind answer --out "$RUNNER_TEMP/answers"
+          cp "$RUNNER_TEMP"/answers/*.json "$RUNNER_TEMP/suite/cases/"
+          if out="$(python "$RUNNER_TEMP/suite/tools/write_cases.py" --check 2>&1)"; then
+            echo "::error::write_cases.py --check passed a suite with planted wrong answers"
+            exit 1
+          fi
+          echo "$out"
+          grep -qF 'bounds.json: not as write_cases.py writes it' <<<"$out"
