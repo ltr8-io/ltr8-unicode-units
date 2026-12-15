@@ -54,6 +54,9 @@ carry the unit, from one entry point.
 | Its reason                                                                 | `utf8-text`                         | `reason()` → `Utf8SyntaxException.Reason`: `INVALID_START`, `INVALID_CONTINUATION`, `TRUNCATED`             | `reason` → `Utf8Reason`, the same three strings             |
 | Its index, the first octet of the sequence refused                         | `utf8-text`                         | `index()`                                                                                                   | `index`                                                     |
 | The octets of the sequence's maximal subpart                               | `utf8-maximal-subpart`              | `length()`                                                                                                  | `length`                                                    |
+| The caller's value of well-formed octets                                   | `utf8-text`                         | `Utf8Value<S, T>`: `T value(S octets, int from, int to)`                                                    | —                                                           |
+| The refusal that raises what `check` raises                                | `utf8-text`                         | `Utf8Refusal.throwing()`                                                                                    | `new Utf8SyntaxError(refusal, octets)`                      |
+| The words of a refusal, as its message has them                            | `utf8-text`                         | `Utf8Refusal.detail(byte[] \| ByteBuffer, from, to, reason, index, length)` → `String`                      | `new Utf8SyntaxError(refusal, octets).message`              |
 
 ## Quoting
 
