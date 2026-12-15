@@ -59,6 +59,9 @@ None.
   Rust's `s.len()` and Python's `len(text)`, where the host answers the question exactly. The port
   then exports nothing for the row, and its reader asks the host's form, which the suite holds as it
   holds any port's.
+- **The Go has no range arguments.** A range of a text is the host's own slice, `b[from:to]` or
+  `s[from:to]`, so no question of the Go takes `from` and `to`. A reader that is given a range
+  slices the octets, and adds `from` to a refusal's index.
 - **The Rust has no range arguments and no UTF-16 string forms.** A range of a text is the host's
   own slice, `&octets[from..to]` or `&text[from..to]`, and a `&str` is UTF-8, so no question of the
   Rust takes `from` and `to` or a UTF-16 string. A reader that is given a range slices the octets,
@@ -68,6 +71,24 @@ None.
   `Err(OutOfRange)`, a value that holds neither the index nor the text, where the Java throws an
   `IndexOutOfBoundsException` and the TypeScript a `RangeError`. A reader reads each as
   `OUT_OF_RANGE`.
+- **`ErrOutOfRange` is a constant in the Go.** An index or a code point that is refused answers
+  `ErrOutOfRange`, a constant of an unexported string type, found by `errors.Is` and by `==`. It
+  is no variable, which a caller could assign and so make every other caller's `errors.Is` false
+  for the rest of the program, and no change after a tag could mend that. It holds neither the
+  index nor the text. A reader reads it as `OUT_OF_RANGE`.
+- **A Go `string` is decoded by `Check`, then the host's `string(b)`.** The Go has no function
+  that returns a text from octets: a caller checks them, with `Check`, which refuses with a
+  `*SyntaxError` of the reason, the index and the subpart's length, and converts with the host's
+  `string(b)`, which copies. `Check` asks the host's `utf8.Valid` first and goes on to the
+  library's own scan of Table 3-7 only for octets that are refused, for the reason and the place:
+  an accepted text costs the host's pass, and a refusal the host's pass to the fault and the scan.
+- **A Go `string` that is not UTF-8 is answered as the text its octets decode to, awaiting the
+  owner.** A `string` may hold any octets. The Go reads one that is no UTF-8 as a decoder that
+  writes one U+FFFD for each maximal subpart does: it counts each subpart one code point and one
+  UTF-16 unit, and `utf8-octets` is its length, `len(s)`, which is the octets of the string and
+  not of the text it decodes to. No case asks any of these of a string, since the case format
+  holds only texts. The answer is the plan's recommendation in ltr8-io-standards'
+  `docs/unicode-units-ports.md` until the owner decides it, and the Go's README says so.
 - **`decode_utf8` returns the `&str` with no copy in the Rust.** The text borrows the octets, where
   the Java and the TypeScript build a `String`. A refusal costs no more than a decode that is
   accepted, and builds nothing the size of the input.
