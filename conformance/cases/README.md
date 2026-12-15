@@ -702,8 +702,8 @@ written only where the two agree. The reasons are named by the scan and held to 
 
 ## The tools
 
-They are in [`../tools/`](../tools/) and need Python 3.12 or later and nothing else: the writer's check of the quotation asks the
-runtime's codecs, and 3.11's Unicode is too old for it.
+They are in [`../tools/`](../tools/) and need Python 3.12 or later and nothing else: the writer's
+check of the quotation asks the runtime's codecs, and 3.11's Unicode is too old for it.
 
 ```bash
 python3 conformance/tools/write_cases.py        # writes the families
