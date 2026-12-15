@@ -243,7 +243,7 @@ and GitHub's setting that restricts pull-request creation to collaborators enfor
 
 ```bash
 python3 conformance/tools/write_cases.py --check   # the families are what the writer writes
-python3 conformance/tools/check.py                 # the contract, the formats, the table, the writer
+python3 conformance/tools/check.py                 # the contract, the formats, the table
 ruff check conformance/tools && ruff format --check conformance/tools
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR   # a copy with wrong answers
 gh issue list --milestone 1.0.0                    # what the first project version waits on
