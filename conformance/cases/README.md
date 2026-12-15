@@ -163,9 +163,11 @@ unless this README says otherwise for the format. Most texts are ASCII, where ev
 length an option states of the value counts the value's own unit, which this README names for the
 option.
 
-A length an option states of the text is the number of octets of its UTF-8, in every port. A lone
-surrogate, which has no UTF-8, counts three, and a surrogate pair four. Where the input is `octets`,
-the length is their number.
+A length an option states of the text counts its code points too, in every port. A lone surrogate
+counts one, and so does a surrogate pair. Where the input is `octets`, each well-formed character of
+their UTF-8 counts one, and so does each maximal subpart of an ill-formed sequence (the Unicode
+Standard, section 3.9), the one U+FFFD a decoder puts in its place: `E2 82` is one, and `ED A0 80`,
+the octets of an encoded surrogate, three.
 
 ## Judging a case
 
@@ -221,7 +223,8 @@ case:
 
 What a read's refusal carries, by this contract, is its reason and its index, or its constraint, and
 the value of a format whose refusals carry one. Its message, the text it quotes, any other value it
-refused and its cause are each port's own, and no case states them. Raising anything else, a refusal
+refused and its cause are each port's own, and no case states them, but for a rule of them that
+this README states outside this contract, which every port keeps. Raising anything else, a refusal
 of another type or reason, or any abnormal end, fails the case. A case passes when all of this
 holds. Where this README allows a port another answer, a rule that names the port's entry in the
 hub's `docs/differences.md` and allows that and nothing wider, a reader holds the port to the rule.
@@ -412,6 +415,11 @@ stated once, by `utf8-text`. Every case of `utf8-text` that refuses has a case o
   JavaScript, as it converts a refusal's. `{}` says the text holds none, which a port says in its
   own idiom: -1 in Java and TypeScript. A port whose string cannot hold a lone surrogate, as Go's
   and Rust's, has no such read, and declares `first_lone_surrogate` (The capabilities).
+- **A Go `string` that is no UTF-8** is outside the case format, which holds only texts, and the
+  suite asks no case of it. Awaiting the owner's decision, a Go port answers `utf8-octets` of it
+  with its length in octets, `len(s)`, and the UTF-16 formats (`utf16-units` and the indexes) as
+  the text that a decoder writing one U+FFFD for each maximal subpart makes: each subpart is one
+  code point and one UTF-16 unit.
 
 ### The bounds
 
