@@ -13,16 +13,16 @@ A port declares each capability of the suite it lacks, and its reader skips the 
 and no others ([`conformance/cases/README.md`](../conformance/cases/README.md), The
 capabilities). A case marked by two declarations is skipped once.
 
-| Port       | Declares it lacks | Skips |
-| ---------- | ----------------- | ----: |
-| Java       | none | 0 |
-| TypeScript | none | 0 |
-| Python     | `utf16_steps` | 1,552 |
-| Go         | `lone_surrogates`, `utf16_steps`, `first_lone_surrogate` | 2,993 |
-| Rust       | `lone_surrogates`, `utf16_steps`, `first_lone_surrogate`, `negative_options` | 3,136 |
+| Port       | Declares it lacks                                                            |
+| ---------- | ---------------------------------------------------------------------------- |
+| Java       | none                                                                         |
+| TypeScript | none                                                                         |
+| Python     | `utf16_steps`                                                                |
+| Go         | `lone_surrogates`, `utf16_steps`, `first_lone_surrogate`                     |
+| Rust       | `lone_surrogates`, `utf16_steps`, `first_lone_surrogate`, `negative_options` |
 
-The skips are of the suite's 11,535 cases, and a port's reader asserts the number it runs and skips
-for each declaration.
+A port's reader asserts the number of cases it runs and skips for each declaration, against the
+suite it pins.
 
 - **`lone_surrogates`.** A Go `string` holds a lone surrogate only as the octets `ED A0 80`, which
   are no UTF-8 and three maximal subparts, so every count of it in code points would differ from

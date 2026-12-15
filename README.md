@@ -19,12 +19,11 @@ the ltr8 libraries is published at https://ltr8.io.
 | Go         | [ltr8-unicode-units-go](https://github.com/ltr8-io/ltr8-unicode-units-go)                 |
 | Rust       | [ltr8-unicode-units-rust](https://github.com/ltr8-io/ltr8-unicode-units-rust)             |
 
-The Java's first implementation is
-[ltr8-unicode-units-java#2](https://github.com/ltr8-io/ltr8-unicode-units-java/pull/2) and
-[#3](https://github.com/ltr8-io/ltr8-unicode-units-java/pull/3), and the TypeScript's
-[ltr8-unicode-units-typescript#2](https://github.com/ltr8-io/ltr8-unicode-units-typescript/pull/2),
-each in review. The Rust's is being written. The Python and Go ports hold no code yet. A new port
-is written from [docs/adding-a-port.md](docs/adding-a-port.md).
+Each port's first implementation is an issue here: the Java's
+[#9](https://github.com/ltr8-io/ltr8-unicode-units/issues/9), the TypeScript's
+[#7](https://github.com/ltr8-io/ltr8-unicode-units/issues/7) and the Rust's
+[#12](https://github.com/ltr8-io/ltr8-unicode-units/issues/12). The Python and Go ports hold no code
+yet. A new port is written from [docs/adding-a-port.md](docs/adding-a-port.md).
 
 ## Reporting a problem
 

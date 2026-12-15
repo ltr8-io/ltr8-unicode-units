@@ -77,8 +77,8 @@ all that its author needs.
     what stands outside it changes no answer;
   - **the host's path and the scan both asked**, where a port has a fallback: every case through
     each, as [`surface.md`](surface.md), The host's own, says;
-  - **allocation, where the language measures it**: what each call allocates, and a kept value, a
-    quotation or an escape, no larger than its size.
+  - **allocation, where the language measures it**: what each call allocates beyond the value it
+    answers, asserted equal to the figure the port's README states.
 
 A port is one of the ports when its reader passes every case it is asked, and every difference is
 an entry of `differences.md`. The comparison of ports that
