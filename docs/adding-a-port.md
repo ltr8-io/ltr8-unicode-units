@@ -25,7 +25,7 @@ themselves, and what the owner decided for them, is its `docs/unicode-units-port
    format, a step and a code point's name refuse with `OUT_OF_RANGE` and no index. A language that
    raises has a typed exception, and one that does not returns the error: a `Result` in Rust, an
    `error` in Go. The reason, the index and the length are the contract between ports; the message
-   is the port's own.
+   is the port's own, and holds nothing of the input (the cases README, What a refusal holds).
 4. **What a text is**, and what an index counts: UTF-16 units, code points or octets. The contract
    states each index in code points, and a reader converts the case's into its port's unit.
 5. **The names**, in the language's idiom, as a column of [`surface.md`](surface.md). The questions
@@ -72,6 +72,8 @@ all that its author needs.
     reading no character of it, and any other is read no further than the answer needs, held by a
     count of what was read and not by a clock;
   - **each message compared whole**, of each reason of UTF-8 and of `OUT_OF_RANGE`, to the letter;
+  - **a refusal holds nothing of the input**: by every path that refuses, no message holds a
+    character or an octet of the text or octets refused, and no refusal has a cause;
   - **a range that cuts a sequence**: a range whose start or end falls inside a sequence of UTF-8,
     or between a surrogate pair's halves, is judged as the octets or units within it alone, and
     what stands outside it changes no answer;

@@ -567,6 +567,16 @@ alone apart, by an `error_len()` of `None`, and its `valid_up_to()` is the index
 each give `error_len() == Some(1)`. The octet at `valid_up_to()` tells the other two apart, C2 to F4
 being `INVALID_CONTINUATION` and any other `INVALID_START`. Section 3.9 names none of them.
 
+## What a refusal holds
+
+A refusal holds nothing of the input, in every port, and is safe to log. Its message states the
+reason, the index and a length or count, and holds no character and no octet of the text or octets
+refused, quoted or otherwise, and the refusal keeps no decoder's error, as its cause or otherwise,
+that names one. A caller that shows the input quotes it itself: `quotation` is the caller's tool,
+and no refusal uses it. An error that states an argument the caller gave, an index, a limit or a
+code point, is outside the rule: only the input text and octets are in it. This is the rule the
+contract's Judging a case leaves to this README.
+
 ## The options
 
 The option of a bound is the limit its question is asked of, that of an index format the index it
