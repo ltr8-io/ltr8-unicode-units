@@ -96,9 +96,9 @@ to `OUT_OF_RANGE`.
 | Question                                                          | Format                      | Java                                                                    | TypeScript                                                       | Rust                         |
 | ----------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------- | ---------------------------- |
 | The code point at a UTF-16 index                                  | `code-point-at`             | `CodePoints.at(CharSequence text, int index[, int to])` → `int`         | `codePointAt(text: string, index[, to])` → `number`              | none: declared `utf16_steps` |
-| The code point that ends just before a UTF-16 index               | `code-point-before`         | `CodePoints.before(CharSequence text, [int from,] int index)` → `int`   | `codePointBefore(text: string, index[, from])` → `number`        | none: declared `utf16_steps` |
+| The code point that ends just before a UTF-16 index               | `code-point-before`         | `CodePoints.before(CharSequence text, [int from,] int index)` → `int`   | `codePointBefore(text: string, [from,] index)` → `number`        | none: declared `utf16_steps` |
 | The UTF-16 index just after the code point at an index            | `next-code-point-index`     | `CodePoints.next(CharSequence text, int index[, int to])` → `int`       | `nextCodePointIndex(text: string, index[, to])` → `number`       | none: declared `utf16_steps` |
-| The UTF-16 index of the code point that ends just before an index | `previous-code-point-index` | `CodePoints.previous(CharSequence text, [int from,] int index)` → `int` | `previousCodePointIndex(text: string, index[, from])` → `number` | none: declared `utf16_steps` |
+| The UTF-16 index of the code point that ends just before an index | `previous-code-point-index` | `CodePoints.previous(CharSequence text, [int from,] int index)` → `int` | `previousCodePointIndex(text: string, [from,] index)` → `number` | none: declared `utf16_steps` |
 | An index a step cannot read from, refused                         | each step                   | `IndexOutOfBoundsException`, read as `OUT_OF_RANGE`                     | `RangeError`, read as `OUT_OF_RANGE`                             | none: declared `utf16_steps` |
 | An index between a pair's halves                                  | each step                   | reads the half it meets as itself, with no exception                    | reads the half it meets as itself, with no error                 | none: declared `utf16_steps` |
 
@@ -148,5 +148,4 @@ modules and marked internal, a pair's code point, a code point's UTF-16 and UTF-
 surrogate and scalar-value predicates, whether the unit at an index is a lone surrogate, a decode
 that answers nothing where it refuses, the length of one sequence, `encodeUtf8`, the quotation's
 bound, and the ASCII predicate and lower-casing. Which of them a caller needs, and so whether one
-becomes a question, is for the owner to decide. Its conversions between UTF-16 and code-point
-indexes are to become the TypeScript forms of the Indexes questions.
+becomes a question, is for the owner to decide.
