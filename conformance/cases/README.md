@@ -563,10 +563,10 @@ last with `surrogatepass`, which writes a lone surrogate in three octets; and qu
 `unicodedata`'s General_Category of each code point in place of the frozen table. An index format's
 answer is computed from where the scan, or the widths above, start each code point, and again by
 Python's codecs an index at a time: a text's first `index` code points encoded in UTF-16, its first
-`index` UTF-16 units decoded back, and octets decoded prefix by prefix with `errors="replace"`, whose
-count of code points grows where a sequence or a maximal subpart starts and nowhere else; the scan
-and the codecs are held to each other on those starts. A case is written only where the two agree.
-The reasons are named by the scan and held to Python's three.
+`index` UTF-16 units decoded back, and octets decoded prefix by prefix with `errors="replace"`,
+whose count of code points grows where a sequence or a maximal subpart starts and nowhere else; the
+scan and the codecs are held to each other on those starts. A case is written only where the two
+agree. The reasons are named by the scan and held to Python's three.
 
 ## The tools
 
