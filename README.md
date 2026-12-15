@@ -3,8 +3,8 @@
 ltr8-unicode-units measures and judges text in Unicode's units -- code points, UTF-8 octets and
 UTF-16 units -- and quotes it for messages, in several languages.
 
-The Java, the TypeScript, the Python, the Go and the Rust each hold a first implementation, merged
-in their own repositories. Nothing is released. This repository is the project's hub, and holds what
+The TypeScript has released 1.0.0, and the Java, the Python, the Go and the Rust each hold a first
+implementation, merged in their own repositories. This repository is the project's hub, and holds what
 the ports share and none of them owns: the issues, the conformance suite, the questions each port
 answers and the versions, for every language. The documentation of the ltr8 libraries is published
 at https://ltr8.io.
@@ -34,7 +34,7 @@ purpose.
 | Port       | Repository                                                                                | Package                               | Released | Minimum runtime |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------- | -------- | --------------- |
 | Java       | [ltr8-unicode-units-java](https://github.com/ltr8-io/ltr8-unicode-units-java)             | `io.ltr8:ltr8-unicode-units`          | none     | Java 21         |
-| TypeScript | [ltr8-unicode-units-typescript](https://github.com/ltr8-io/ltr8-unicode-units-typescript) | `@ltr8/unicode-units`                 | none     | Node 24         |
+| TypeScript | [ltr8-unicode-units-typescript](https://github.com/ltr8-io/ltr8-unicode-units-typescript) | `@ltr8/unicode-units`                 | 1.0.0    | Node 24         |
 | Python     | [ltr8-unicode-units-python](https://github.com/ltr8-io/ltr8-unicode-units-python)         | `ltr8-unicode-units`                  | none     | Python 3.11     |
 | Go         | [ltr8-unicode-units-go](https://github.com/ltr8-io/ltr8-unicode-units-go)                 | `ltr8.io/unicode-units`               | none     | Go 1.26         |
 | Rust       | [ltr8-unicode-units-rust](https://github.com/ltr8-io/ltr8-unicode-units-rust)             | `ltr8-unicode-units`                  | none     | Rust 1.85       |
@@ -61,7 +61,9 @@ ecosystem spells one, and claims no alignment with the other ports. A new port j
 project version, once its reader passes the suite. The conformance suite at project version
 `X.Y.Z` is this repository at the tag `vX.Y.Z`.
 
-No project version is released. The first is 1.0.0, which each port reaches when the owner says so.
+The first project version is 1.0.0. The TypeScript has released it, and the Java's is being
+published. Each other port reaches it when the owner says so, and this repository is tagged
+when every port has.
 
 ## Conformance
 

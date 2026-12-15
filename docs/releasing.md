@@ -18,21 +18,22 @@ the steps in that port's `CLAUDE.md`. What is common is here, and so is how the 
 
 ## Versions, and where each port stands
 
-Nothing is on a registry. The owner sets each port's 1.0.0 one port at a time, when the owner says
-so, and no port's version is set on another's word. What each port holds:
+The owner sets each port's 1.0.0 one port at a time, when the owner says so, and no port's version
+is set on another's word. What each port holds:
 
 | Port       | What its build holds                                              | On its registry |
 | ---------- | ----------------------------------------------------------------- | --------------- |
-| Java       | `version = "1.0.0"` in `build.gradle.kts`, set, and awaiting publishing | no        |
-| TypeScript | `"version": "1.0.0-rc.0"` in `package.json`, a prerelease number  | no              |
+| Java       | `version = "1.0.0"` in `build.gradle.kts`, set and tagged       | being published |
+| TypeScript | `"version": "1.0.0"` in `package.json`, set and tagged         | 1.0.0           |
 | Python     | `0.0.0.dev0` in `pyproject.toml`, and `Private :: Do Not Upload`  | no              |
 | Go         | none: a module's version is its tag                               | no tag          |
 | Rust       | `0.0.0` and `publish = false` in `Cargo.toml`                     | no              |
 
-The Java's 1.0.0 is set: its changelog has the section `1.0.0`, its README names
-`io.ltr8:ltr8-unicode-units:1.0.0`, and its tag `v1.0.0` is on the merge commit of the pull request
-that set it. Nothing of it is on Maven Central. The others set theirs by the release's pull request,
-on the owner's word for that port, and each one's changelog names no version until then.
+The TypeScript's 1.0.0 is released: its `package.json` holds it, its changelog has the section
+`1.0.0`, and its tag `v1.0.0` is on the merge commit of the pull request that set it. The Java's
+1.0.0 is set in the same way, with its README naming `io.ltr8:ltr8-unicode-units:1.0.0`, and is
+being published on Maven Central. The others set theirs by the release's pull request, on the
+owner's word for that port, and each one's changelog names no version until then.
 
 ## The rules every port keeps
 
