@@ -464,6 +464,9 @@ between the two, both ways, is a question of this library; the four index format
   would replace the fault with another. Rounding down is the library's choice: some hosts' counts
   round up, as Java's `String.codePointCount(0, i)` does, naming the next character. The
   `choice-inside-character` family holds every case that rests on it.
+  A reader compares a refusal's index by converting the case's index into its own unit,
+  `utf16-index-of-code-point`'s direction, which is exact. The other direction rounds an index
+  inside a character down, and would pass a library that reports one.
 - **An index below 0 or past the end** is refused `OUT_OF_RANGE`, with no index.
 - **A lone surrogate is one code point**, and one UTF-16 unit, as the contract's text values hold.
   `utf16-index-of-code-point` and `code-point-index-of-utf16` read such texts; the two octet formats
