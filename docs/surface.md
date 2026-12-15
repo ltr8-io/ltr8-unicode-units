@@ -61,6 +61,20 @@ functions whose names carry the unit, from one entry point.
 | The quotation of a text       | `quotation` | `Quote.of(CharSequence)` → `String`         | `quote(string)`     |
 | The quotation of UTF-8 octets | `quotation` | `Quote.of(byte[] \| ByteBuffer)` → `String` | `quote(Uint8Array)` |
 
+## Indexes
+
+| Question                                                                 | Format                                                   | Java                                                                     | TypeScript |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------------------ | ---------- |
+| The UTF-16 index of a text's code point at an index, or of its end       | `utf16-index-of-code-point`                              | `Utf16.index(CharSequence text, int codePointIndex)` → `int`             | to come    |
+| The code-point index of a text's UTF-16 unit at an index, or of its end  | `code-point-index-of-utf16`                              | `CodePoints.index(CharSequence text, int utf16Index)` → `int`            | to come    |
+| The octet index of UTF-8 octets' code point at an index, or of their end | `octet-index-of-code-point`                              | `Utf8.index(byte[] \| ByteBuffer octets, int codePointIndex)` → `int`    | to come    |
+| The code-point index of UTF-8 octets' octet at an index, or of their end | `code-point-index-of-octet`                              | `CodePoints.index(byte[] \| ByteBuffer octets, int octetIndex)` → `int`  | to come    |
+| An index below 0 or past the end, refused                                | each index format                                        | `IndexOutOfBoundsException`, read as `OUT_OF_RANGE`                      | to come    |
+| An index inside a character                                              | `code-point-index-of-utf16`, `code-point-index-of-octet` | answers the start of the character the index falls in, with no exception | to come    |
+
+Each has a range form `(…, from, to, index)`, in which the code-point index counts from `from` and
+the UTF-16 or octet index is absolute. A reader maps `IndexOutOfBoundsException` to `OUT_OF_RANGE`.
+
 ## Beyond the suite
 
 A port exports the questions above and nothing else: for a library this stable an export is a
@@ -72,7 +86,8 @@ the Java's `CodePoints.at(CharSequence, index, to)` and the TypeScript's
 Each port may hold more for its own use and its own tests, unexported. The TypeScript holds, in its
 modules and marked internal, the code point before an index and stepping by one, a pair's code
 point, a code point's UTF-16 and UTF-8 lengths, the surrogate and scalar-value predicates, whether
-the unit at an index is a lone surrogate, conversions between UTF-16 and code-point indexes, a
-decode that answers nothing where it refuses, the length of one sequence, `encodeUtf8`,
-`codePointName`, the quotation's bound, and the ASCII predicate and lower-casing. Which of them a
-caller needs, and so whether one becomes a question, is for the owner to decide.
+the unit at an index is a lone surrogate, a decode that answers nothing where it refuses, the
+length of one sequence, `encodeUtf8`, `codePointName`, the quotation's bound, and the ASCII
+predicate and lower-casing. Which of them a caller needs, and so whether one becomes a question, is
+for the owner to decide. Its conversions between UTF-16 and code-point indexes are to become the
+TypeScript forms of the Indexes questions.

@@ -9,8 +9,9 @@ where the two agree; a disagreement stops the writer, since one of them is wrong
   it, into well-formed sequences and maximal subparts. Python's UTF-8 codec reads them too: strict,
   for the verdict, the text and the refusal (``UnicodeDecodeError``'s reason, ``start`` and
   ``end``), and with ``errors="replace"``, which writes one U+FFFD a maximal subpart, for the
-  lengths. The two are held to each other on the text, the refusal, its subpart's length, the text
-  with each subpart replaced, and the code points and the UTF-16 units of that text.
+  lengths, and prefix by prefix for where each sequence and subpart starts. The two are held to
+  each other on the text, the refusal, its subpart's length, the text with each subpart replaced,
+  the code points and the UTF-16 units of that text, and those starts.
 - Texts: the code points and the UTF-8 octets are counted from the code points by the README's
   widths, and again by Python's ``utf-32-le`` and ``utf-8`` codecs with ``surrogatepass``, which
   writes a lone surrogate in three octets as U+FFFD is written; the first lone surrogate is the
@@ -25,6 +26,14 @@ where the two agree; a disagreement stops the writer, since one of them is wrong
   18.0, and a later Unicode that breaks it stops the writer at the case that shows it.
 
 A bound's answer is its count, computed twice as above, against the limit.
+
+An index format's answer is computed from where each code point starts in the format's unit, by the
+scan's widths and starts; and again, an index at a time, by Python's codecs: a text's prefix of
+``index`` code points encoded in UTF-16 with ``surrogatepass``, and the prefix of ``index`` UTF-16
+units decoded back, a pair cut in half decoding to its high surrogate alone, so that the pair is
+the last code point decoded; octets' prefixes decoded with ``errors="replace"``, whose count grows
+where a code point starts and nowhere else, and which ends in the U+FFFD of the character a prefix
+cuts, so that the count less one is that character's index.
 
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
@@ -47,6 +56,15 @@ OCTET_FORMATS = ("utf8-text", "utf8-maximal-subpart", "code-points", "utf16-unit
 MORE = {"code-points-more-than": "max", "utf8-octets-more-than": "max"}
 FEWER = {"code-points-fewer-than": "min", "utf8-octets-fewer-than": "min"}
 EXTREMES = (0, 1, 2**31 - 1, 2**31, 2**32, lc.LARGEST)
+UTF16_OF_CODE_POINT = "utf16-index-of-code-point"
+CODE_POINT_OF_UTF16 = "code-point-index-of-utf16"
+OCTET_OF_CODE_POINT = "octet-index-of-code-point"
+CODE_POINT_OF_OCTET = "code-point-index-of-octet"
+TEXT_INDEXES = (UTF16_OF_CODE_POINT, CODE_POINT_OF_UTF16)
+OCTET_INDEXES = (OCTET_OF_CODE_POINT, CODE_POINT_OF_OCTET)
+# The formats whose index, in UTF-16 units or octets, can fall inside a character.
+UNIT_INDEXES = (CODE_POINT_OF_UTF16, CODE_POINT_OF_OCTET)
+OUT_OF_RANGE = {"refused": {"reason": "OUT_OF_RANGE"}}
 NEGATIVE = (-lc.LARGEST, -(2**31) - 1, -(2**31), -2, -1)
 GRIN = "\U0001f600"
 
@@ -104,22 +122,25 @@ REASONS = {
 @dataclass(frozen=True)
 class Decoded:
     """What octets are: their text where they are UTF-8, or the first refusal as (reason, index,
-    length); the text with each maximal subpart replaced; and the code points and UTF-16 units of
-    that text."""
+    length); the text with each maximal subpart replaced; the code points and UTF-16 units of that
+    text; and the octet at which each of its code points starts."""
 
     text: str | None
     refusal: tuple[str, int, int] | None
     replaced: str
     code_points: int
     units: int
+    starts: tuple[int, ...]
 
 
 def scan(data: bytes) -> Decoded:
     """The octets read by Table 3-7, each maximal subpart one U+FFFD."""
     pieces: list[int] = []
+    starts: list[int] = []
     refusal = None
     i = 0
     while i < len(data):
+        starts.append(i)
         lead = data[i]
         row = next((r for r in TABLE_3_7 if r[0] <= lead <= r[1]), None)
         if row is None:
@@ -153,12 +174,26 @@ def scan(data: bytes) -> Decoded:
         i += admitted
     replaced = "".join(map(chr, pieces))
     units = sum(2 if c > 0xFFFF else 1 for c in pieces)
-    return Decoded(None if refusal else replaced, refusal, replaced, len(pieces), units)
+    text = None if refusal else replaced
+    return Decoded(text, refusal, replaced, len(pieces), units, tuple(starts))
 
 
 def width(c: int) -> int:
     """The octets of a code point's UTF-8, a lone surrogate three, as U+FFFD."""
     return 1 if c < 0x80 else 2 if c < 0x800 else 3 if c < 0x10000 else 4
+
+
+def index_by_starts(starts: list[int], end: int, fmt: str, index: int) -> dict:
+    """The answer of an index format from where each code point starts in the format's unit and
+    where the text ends; an index inside a character answers the character it falls in."""
+    bounds = [*starts, end]
+    if fmt in (UTF16_OF_CODE_POINT, OCTET_OF_CODE_POINT):
+        return {"accepted": bounds[index]} if 0 <= index <= len(starts) else OUT_OF_RANGE
+    if not 0 <= index <= end:
+        return OUT_OF_RANGE
+    if index == end:
+        return {"accepted": len(starts)}
+    return {"accepted": max(i for i, start in enumerate(starts) if start <= index)}
 
 
 def quote_by_table(code_points: list[int]) -> str:
@@ -182,7 +217,19 @@ def by_codecs(data: bytes) -> Decoded:
         text, refusal = None, (REASONS[e.reason], e.start, e.end - e.start)
     replaced = data.decode("utf-8", "replace")
     units = len(replaced.encode("utf-16-le")) // 2
-    return Decoded(text, refusal, replaced, len(replaced.encode("utf-32-le")) // 4, units)
+    code_points = len(replaced.encode("utf-32-le")) // 4
+    return Decoded(text, refusal, replaced, code_points, units, codec_starts(data))
+
+
+def replaced_length(data: bytes) -> int:
+    return len(data.decode("utf-8", "replace"))
+
+
+def codec_starts(data: bytes) -> tuple[int, ...]:
+    """Where each sequence and maximal subpart starts: where the prefix grows by a U+FFFD or a code
+    point, since a prefix that ends within one already ends in the U+FFFD of its cut subpart."""
+    counts = [replaced_length(data[:k]) for k in range(len(data) + 1)]
+    return tuple(k for k in range(len(data)) if counts[k + 1] > counts[k])
 
 
 def quote_by_category(text: str) -> str:
@@ -204,6 +251,32 @@ def first_unencodable(text: str) -> int | None:
     except UnicodeEncodeError as e:
         return e.start
     return None
+
+
+def index_by_codecs(value: str | bytes, fmt: str, index: int) -> dict:
+    """The answer of an index format by Python's codecs: a text's prefix encoded in UTF-16, and
+    UTF-16 units decoded back, a pair cut in half decoding to its lone high surrogate; octets'
+    prefixes decoded with ``errors="replace"``, whose count grows only where a code point starts."""
+    if isinstance(value, str):
+        if fmt == UTF16_OF_CODE_POINT:
+            if not 0 <= index <= len(value):
+                return OUT_OF_RANGE
+            return {"accepted": len(value[:index].encode("utf-16-le", "surrogatepass")) // 2}
+        units = value.encode("utf-16-le", "surrogatepass")
+        if not 0 <= index <= len(units) // 2:
+            return OUT_OF_RANGE
+        head = units[: 2 * index].decode("utf-16-le", "surrogatepass")
+        return {"accepted": len(head) if value.startswith(head) else len(head) - 1}
+    counts = [replaced_length(value[:k]) for k in range(len(value) + 1)]
+    if fmt == OCTET_OF_CODE_POINT:
+        if not 0 <= index <= counts[-1]:
+            return OUT_OF_RANGE
+        return {"accepted": max(k for k, count in enumerate(counts) if count == index)}
+    if not 0 <= index <= len(value):
+        return OUT_OF_RANGE
+    if index == len(value) or counts[index + 1] > counts[index]:
+        return {"accepted": counts[index]}
+    return {"accepted": counts[index] - 1}
 
 
 # Cases
@@ -320,6 +393,52 @@ class Writer:
             options, answer = {FEWER[fmt]: limit}, count < limit
         self.add(cases, group, fmt, subject, {"accepted": answer}, options)
 
+    def indexes(self, cases: list[dict], group: str, value, formats, which: str,
+                first: bool = False) -> None:  # fmt: skip
+        """The cases of each format of ``formats`` asked of ``value``, a text or octets, at each
+        index ``which`` names: ``at`` every index from 0 to the end that stands before a character
+        or at the end, ``inside`` every one that stands inside a character, and ``out`` -1, the
+        length plus 1 and the extremes of a 32-bit index; where ``first``, only the indexes of the
+        first character."""
+        if isinstance(value, bytes):
+            d = decoded(value)
+            octets = d.text is None
+            subject = {"octets": value.hex()} if octets else {"input": d.text}
+            text = d.replaced if octets else d.text
+        else:
+            cps = lc.code_points(value)
+            text, octets = "".join(map(chr, cps)), False
+            subject = {"input": lc.text(cps)}
+        cps = [ord(c) for c in text]
+        for fmt in formats:
+            if fmt in TEXT_INDEXES:
+                if isinstance(value, bytes):
+                    raise ValueError(f"{fmt} reads a text alone")
+                sizes = [2 if c > 0xFFFF else 1 for c in cps]
+                starts = [sum(sizes[:i]) for i in range(len(cps))]
+                end, given = sum(sizes), text
+            else:
+                if any(map(is_lone, cps)):
+                    raise ValueError("a text holding a lone surrogate has no octets to read")
+                given = value if isinstance(value, bytes) else text.encode("utf-8")
+                if octets:
+                    starts, end = list(d.starts), len(value)
+                else:
+                    starts = [sum(map(width, cps[:i])) for i in range(len(cps))]
+                    end = sum(map(width, cps))
+            length = len(starts) if fmt in (UTF16_OF_CODE_POINT, OCTET_OF_CODE_POINT) else end
+            chosen = (-1, length + 1, -(2**31), 2**31 - 1) if which == "out" else range(length + 1)
+            if first:
+                stop = 1 if fmt in (UTF16_OF_CODE_POINT, OCTET_OF_CODE_POINT) else [*starts, end][1]
+                chosen = [index for index in chosen if index < stop]
+            for index in chosen:
+                answer = agree(f"{fmt} of {subject} at {index}",
+                               index_by_starts(starts, end, fmt, index),
+                               index_by_codecs(given, fmt, index))  # fmt: skip
+                inside = 0 <= index < end and index not in starts and fmt in UNIT_INDEXES
+                if which == "out" or inside == (which == "inside"):
+                    self.add(cases, group, fmt, subject, answer, {"index": index})
+
 
 def families() -> tuple[list[lc.Family], list[lc.Family]]:
     w = Writer()
@@ -338,6 +457,11 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     choice_quotation(w)
     choice_byte_order_mark(w)
     sampled(w)
+    utf16_indexes(w)
+    octet_indexes(w)
+    out_of_range_indexes(w)
+    choice_inside_character(w)
+    sampled_indexes(w)
     return w.families, []
 
 
@@ -756,6 +880,132 @@ def sampled(w: Writer) -> None:
             limit = max(0, sum(map(width, cps)) + rng.choice([-1, 0, 1]))
             w.bound(cases, "texts", "utf8-octets-more-than", cps, limit)
             w.bound(cases, "texts", "utf8-octets-fewer-than", cps, limit)
+
+
+# The families of indexes
+
+INDEX_TEXTS = {"empty": "", "ascii": "index", "e-acute": "\u00e9", "euro": "\u20ac", "grin": GRIN,
+               "widths": "a\u00e9\u20ac" + GRIN, "first": GRIN + "ab", "middle": "a" + GRIN + "b",
+               "last": "ab" + GRIN, "grins": GRIN * 3,
+               "edges": "\x7f\u0080\u07ff\u0800\uffff\U00010000\U0010ffff",
+               "mixed": "z" + GRIN + "\u00e9a\u20ac" + GRIN}  # fmt: skip
+INDEX_LONE = [[0xD800], [0xDFFF], [0x61, 0xD800, 0x62], [0xDC00, 0xD800], [0xD800, 0xD800],
+              [0xDBFF, 0x1F600], [0x1F600, 0xDC00], [0xD83D, 0x61, 0xDE00],
+              [0xE9, 0xDFFF, 0x20AC, 0x1F600, 0xD800]]  # fmt: skip
+# Octets that are no UTF-8, alone and between characters: subparts of one octet each, a subpart of
+# two before a letter, a subpart of three cut at the end, and an overlong form of two subparts.
+INDEX_FAULTS = {"ed-a0-80": "ed a0 80", "e2-82-41": "e2 82 41", "f0-9f-98": "f0 9f 98",
+                "c0-af": "c0 af"}  # fmt: skip
+
+
+# A first character that is a fault: octets that begin no sequence, maximal subparts of one, two
+# and three octets, and a lone surrogate of each half.
+FAULT_FIRST_OCTETS = {"80": "80 41", "bf": "bf 41", "c0-af": "c0 af", "ed-a0-80": "ed a0 80",
+                      "f0-9f-98": "f0 9f 98", "e2-82-41": "e2 82 41"}  # fmt: skip
+FAULT_FIRST_TEXTS = {"dc00": [0xDC00, 0x61], "d800": [0xD800, 0x61]}
+
+
+def fault_first(w: Writer, cases: list[dict], formats, which: str) -> None:
+    for name, text in FAULT_FIRST_TEXTS.items():
+        if set(formats) & set(TEXT_INDEXES):
+            w.indexes(cases, f"first-{name}", text, TEXT_INDEXES, which, first=True)
+    for name, hexed in FAULT_FIRST_OCTETS.items():
+        if set(formats) & set(OCTET_INDEXES):
+            data = bytes.fromhex(hexed)
+            w.indexes(cases, f"first-{name}", data, OCTET_INDEXES, which, first=True)
+
+
+def index_octets() -> dict[str, bytes]:
+    out = {}
+    for name, hexed in INDEX_FAULTS.items():
+        out[name] = bytes.fromhex(hexed)
+        out[f"between-{name}"] = "\u00e9".encode() + bytes.fromhex(hexed) + GRIN.encode()
+    out["all"] = bytes.fromhex(" ".join(INDEX_FAULTS.values()))
+    return out
+
+
+def utf16_indexes(w: Writer) -> None:
+    cases = w.family(
+        "utf16-indexes",
+        "The UTF-16 index of each code-point index of a text and the code-point index of each UTF-16"
+        " index before a character, the end among them, of characters of each width, supplementary"
+        " characters first, between and last, and lone surrogates, first among them.",
+    )
+    for name, text in INDEX_TEXTS.items():
+        w.indexes(cases, name, text, TEXT_INDEXES, "at")
+    for i, text in enumerate(INDEX_LONE):
+        w.indexes(cases, f"lone-{i + 1}", text, TEXT_INDEXES, "at")
+    fault_first(w, cases, TEXT_INDEXES, "at")
+
+
+def octet_indexes(w: Writer) -> None:
+    cases = w.family(
+        "octet-indexes",
+        "The octet index of each code-point index of a text's UTF-8, or of octets that are no"
+        " UTF-8, and the code-point index of each octet index that starts a sequence or a maximal"
+        " subpart, the end among them, each maximal subpart one code point, first among them.",
+    )
+    for name, text in INDEX_TEXTS.items():
+        w.indexes(cases, name, text, OCTET_INDEXES, "at")
+    for name, data in index_octets().items():
+        w.indexes(cases, f"octets-{name}", data, OCTET_INDEXES, "at")
+    fault_first(w, cases, OCTET_INDEXES, "at")
+
+
+def out_of_range_indexes(w: Writer) -> None:
+    cases = w.family(
+        "out-of-range-indexes",
+        "Each index format at -1, at one past the end, and at the extremes of a 32-bit index, of"
+        " the empty text, of texts of each width, of a lone surrogate and of octets that are no"
+        " UTF-8.",
+    )
+    for name in ("empty", "ascii", "grin", "mixed"):
+        w.indexes(cases, name, INDEX_TEXTS[name], (*TEXT_INDEXES, *OCTET_INDEXES), "out")
+    w.indexes(cases, "lone", [0x61, 0xD800], TEXT_INDEXES, "out")
+    for name in ("e2-82-41", "f0-9f-98"):
+        w.indexes(cases, f"octets-{name}", bytes.fromhex(INDEX_FAULTS[name]), OCTET_INDEXES, "out")
+
+
+def choice_inside_character(w: Writer) -> None:
+    cases = w.family(
+        "choice-inside-character",
+        "An index that stands inside a character, answered with the character it falls in:"
+        " between the halves of a surrogate pair, and at each octet within a sequence of two, three"
+        " and four octets and within a maximal subpart, a first character among them, of the texts"
+        " and octets the index families read.",
+    )
+    for name, text in INDEX_TEXTS.items():
+        w.indexes(cases, name, text, (*TEXT_INDEXES, *OCTET_INDEXES), "inside")
+    for i, text in enumerate(INDEX_LONE):
+        w.indexes(cases, f"lone-{i + 1}", text, TEXT_INDEXES, "inside")
+    for name, data in index_octets().items():
+        w.indexes(cases, f"octets-{name}", data, OCTET_INDEXES, "inside")
+    texts, octets = sampled_index_subjects()
+    for text in texts:
+        formats = TEXT_INDEXES if any(map(is_lone, text)) else (*TEXT_INDEXES, *OCTET_INDEXES)
+        w.indexes(cases, "sampled", text, formats, "inside")
+    for data in octets:
+        w.indexes(cases, "sampled-octets", data, OCTET_INDEXES, "inside")
+    fault_first(w, cases, (*TEXT_INDEXES, *OCTET_INDEXES), "inside")
+
+
+def sampled_index_subjects() -> tuple[list[list[int]], list[bytes]]:
+    rng = random.Random(0x2194)
+    return [random_text(rng) for _ in range(20)], [random_octets(rng) for _ in range(20)]
+
+
+def sampled_indexes(w: Writer) -> None:
+    cases = w.family(
+        "sampled-indexes",
+        "Texts and octets drawn at random from a fixed seed, lone surrogates and maximal subparts"
+        " among them, each converted at every index before a character and at the end.",
+    )
+    texts, octets = sampled_index_subjects()
+    for text in texts:
+        formats = TEXT_INDEXES if any(map(is_lone, text)) else (*TEXT_INDEXES, *OCTET_INDEXES)
+        w.indexes(cases, "texts", text, formats, "at")
+    for data in octets:
+        w.indexes(cases, "octets", data, OCTET_INDEXES, "at")
 
 
 def main() -> None:
