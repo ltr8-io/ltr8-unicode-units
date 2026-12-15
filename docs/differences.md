@@ -101,18 +101,22 @@ None.
   and `negative_options`), for the reasons in Capability declarations above. A `&str` holds no lone
   surrogate, the steps read a UTF-16 index that a `&str` has none of, and a `usize` and a `u32`
   hold no value below 0.
-- **A range clamps as Python's `re` clamps it.** `pos` and `endpos` are clamped to the text, a
-  `pos` past the end is the end, and a negative one is 0, as `Pattern.search` reads them; no
-  question of the Python refuses a range. The Java and the TypeScript refuse a range outside the
-  text. A reader that is given a range passes it as it is.
+- **A range clamps as Python's `re` clamps it.** `pos` and `endpos` are clamped to the text, a `pos`
+  past the end is the end, and a negative one is 0, as `Pattern.search` reads them, but for a value
+  outside the range of a `Py_ssize_t`, above `sys.maxsize` or below `-sys.maxsize - 1`, which `re`
+  refuses with an `OverflowError` and the Python clamps; no question of the Python refuses a range.
+  The Java and the TypeScript refuse a range outside the text. A reader that is given a range passes
+  it as it is.
 - **A `Utf8SyntaxError` is a `ValueError` in the Python.** It is no `UnicodeDecodeError`, whose
   `object` would hold the octets, and it holds the reason, the index and the subpart's length, with
   a message of numbers alone, as the contract's refusal holds nothing of its input.
 - **An index of the whole counts from the start of the whole, in a range.** A UTF-16 or an octet
   index is absolute: a refusal's index and the answer of `utf16_index` and `utf8_index` count from
-  the start of the text or octets given, not from `pos`. A code-point index counts from `pos`. So
-  a read of a range far into a text pays for the prefix: a UTF-16 index counts the units of the
-  text before `pos`, which `utf16_index` and `code_point_index_of_utf16` read a piece at a time.
+  the start of the text or octets given, not from `pos`. A code-point index counts from `pos`, but
+  for the one that `lone_surrogate_index` answers, which counts from the start of the whole text, as
+  the Java's does. So a read of a range far into a text pays for the prefix: a UTF-16 index counts
+  the units of the text before `pos`, which `utf16_index` and `code_point_index_of_utf16` read a
+  piece at a time.
 - **A Python question over text or octets takes both.** `code_point_length`, `quote`, `escape` and
   the code-point bounds read a `str` or octets, where the Java has a form for each and the Rust
   one `impl AsRef<[u8]>`. A `str` subclass is read as the `str` it is, its own methods not run.
