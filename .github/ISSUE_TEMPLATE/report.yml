@@ -1,5 +1,6 @@
 name: A wrong answer or a disagreement
-description: A text or octets and a question on which a port is wrong, or on which two ports disagree.
+description: >-
+  A text or octets and a question on which a port is wrong, or on which two ports disagree.
 body:
   - type: markdown
     attributes:
@@ -30,8 +31,8 @@ body:
       label: Versions
       description: The version of each port you tried, and of the runtime it ran on.
       placeholder: |
-        Java: io.ltr8:ltr8-unicode-units 1.0.0 on Java 21
-        TypeScript: @ltr8/unicode-units 1.0.0 on Node 24
+        Java: io.ltr8:ltr8-unicode-units, the version or commit, on its JDK
+        TypeScript: @ltr8/unicode-units, the version or commit, on its Node
     validations:
       required: true
   - type: textarea

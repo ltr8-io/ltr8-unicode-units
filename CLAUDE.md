@@ -20,7 +20,8 @@ in their repositories, and nothing is released. The conformance suite's stated c
 in `conformance/cases/`, and each port's own test, its reader, asks them at a commit of this hub
 that the port pins. The comparison of ports is not written. The library holds no Unicode data that
 changes between versions: graphemes, normalization and case belong to ltr8-unicode-identifier. Every
-other ltr8 library comes to depend on this one for the length of a text and for quoting it.
+other ltr8 library comes to depend on this one for the length of a text. The quotation is a
+caller's tool, and no refusal uses it.
 
 ## The ports
 
@@ -61,7 +62,8 @@ sent to.
   majority. Where the answer is the library's own choice, as the `choice-` families are, the owner
   settles it.
 - **All work goes through a pull request**, here and in every port. Nothing is committed to `main`
-  directly, and `main` is protected so that it takes only a pull request whose checks passed.
+  directly, and `main` is protected so that it takes only a pull request. Here it requires no
+  status check yet: the checks `Python 3.12` and `Python 3.15` are to be required by the owner.
 - **A pull request of code is assessed by an agent that did not write it.** The assessor is given
   the project and the pull request and nothing else: not the writer's session, and not the
   manager's brief or conclusions. Code is everything but prose: sources, tests, the build, the
@@ -96,8 +98,10 @@ their reasons. In short:
    Punycode's 256 counts code points.
 3. What code points do to the defaults' reasons, and to the upper bound in octets, is reviewed when
    the libraries take their dependency on this one.
-4. The suite has three capabilities a port may declare lacking: the steps over UTF-16 indexes, the
-   first lone surrogate of a text that cannot hold one, and an option below zero.
+4. The suite has five capabilities a port may declare lacking: `octets`, `lone_surrogates`,
+   `utf16_steps`, `first_lone_surrogate` and `negative_options`. The decision added the hub's own
+   three: the steps over UTF-16 indexes, the first lone surrogate of a text that cannot hold one,
+   and an option below zero.
 5. A row of `docs/surface.md` may name the host's own expression, and the port then exports
    nothing for it.
 6. A refusal holds nothing of the input, in every ltr8 library. `quote` stays the caller's tool,
@@ -153,7 +157,8 @@ that no path that refuses puts the input in its message or its cause.
 
 - `all ports` stands in place of the per-port labels. It means every port in the README's table
   when the fix is released, a port added meanwhile included.
-- There is a milestone for each project version, `X.Y.Z`.
+- There is a milestone for each project version, `X.Y.Z`. The milestone `1.0.0` is not yet made,
+  and is made for the release.
 - An issue of code that names ports is closed when its fix is released in every port it names,
   not when a pull request merges: a consumer has the fix only once it is published. A port's
   commits and pull request name the issue as `Refs ltr8-io/ltr8-unicode-units#N`, never with a
@@ -246,15 +251,16 @@ python3 conformance/tools/write_cases.py --check   # the families are what the w
 python3 conformance/tools/check.py                 # the contract, the formats, the table
 ruff check conformance/tools && ruff format --check conformance/tools
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR   # a copy with wrong answers
-gh issue list --milestone 1.0.0                    # what the first project version waits on
+gh issue list --milestone 1.0.0                    # once the milestone is made, for the release
 gh pr list -R ltr8-io/ltr8-unicode-units-java      # a port's open pull requests
 git branch -r --merged origin/main                 # in a repository: branches to delete once closed
 ```
 
 A port's checks are its own `CLAUDE.md`'s. The Java needs `scripts/fetch-suite.sh` before
-`./gradlew build`; the others' test runs need `scripts/fetch-references.sh` first. Both read the
-commit the port pins, from the sibling checkout of this hub where it holds the commit, and
-otherwise from GitHub.
+`./gradlew build`; the others' test runs need `scripts/fetch-references.sh` first. Each fetches the
+commit the port pins. The Java's script and the Python's read it from the sibling checkout of this
+hub where that holds the commit, and otherwise from GitHub; the TypeScript's, the Go's and the
+Rust's always fetch it from GitHub.
 
 ## Working here
 

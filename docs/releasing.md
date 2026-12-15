@@ -16,22 +16,23 @@ the steps in that port's `CLAUDE.md`. What is common is here, and so is how the 
   ecosystem's: `-SNAPSHOT` in Maven, `1.0.0-rc.0` on npm, `1.0.0rc1` and `1.0.0.dev0` on PyPI.
 - **A new port joins at the current project version**, once its reader passes the suite.
 
-## No version is set
+## Versions, and where each port stands
 
-Nothing is released, and no version is set anywhere, in a manifest or a document, until the owner
-has agreed that it is ready. Each port goes to 1.0.0 one library at a time, when the owner says
-so. What a port holds now is not an agreed version:
+Nothing is on a registry. The owner sets each port's 1.0.0 one port at a time, when the owner says
+so, and no port's version is set on another's word. What each port holds:
 
-| Port       | What its build holds                                              | Registry holds it |
-| ---------- | ----------------------------------------------------------------- | ----------------- |
-| Java       | `version = "1.0.0-SNAPSHOT"` in `build.gradle.kts`                | no                |
-| TypeScript | `"version": "1.0.0-rc.0"` in `package.json`                       | no                |
-| Python     | `0.0.0.dev0` in `pyproject.toml`, and `Private :: Do Not Upload`  | no                |
-| Go         | none: a module's version is its tag                               | no                |
-| Rust       | `0.0.0` and `publish = false` in `Cargo.toml`                     | no                |
+| Port       | What its build holds                                              | On its registry |
+| ---------- | ----------------------------------------------------------------- | --------------- |
+| Java       | `version = "1.0.0"` in `build.gradle.kts`, set, and awaiting publishing | no        |
+| TypeScript | `"version": "1.0.0-rc.0"` in `package.json`, a prerelease number  | no              |
+| Python     | `0.0.0.dev0` in `pyproject.toml`, and `Private :: Do Not Upload`  | no              |
+| Go         | none: a module's version is its tag                               | no tag          |
+| Rust       | `0.0.0` and `publish = false` in `Cargo.toml`                     | no              |
 
-The release's pull request sets the version, in the port, on the owner's word. Each port's
-changelog names no version until then.
+The Java's 1.0.0 is set: its changelog has the section `1.0.0`, its README names
+`io.ltr8:ltr8-unicode-units:1.0.0`, and its tag `v1.0.0` is on the merge commit of the pull request
+that set it. Nothing of it is on Maven Central. The others set theirs by the release's pull request,
+on the owner's word for that port, and each one's changelog names no version until then.
 
 ## The rules every port keeps
 
@@ -50,7 +51,8 @@ changelog names no version until then.
 
 ## Before the release
 
-1. Every issue in the version's milestone has its fix merged in each port it names.
+1. Every issue in the version's milestone has its fix merged in each port it names. The milestone
+   `1.0.0` is not yet made, and is made for the release.
 2. Each port's reader passes the cases at the hub commit it pins, and every port pins one commit
    of this hub's `main`, the same in all five.
 3. Every difference is an entry of [`differences.md`](differences.md).
@@ -65,13 +67,15 @@ Each by its own Releasing section, on the owner's word for that version of that 
 
 ### Java: Maven Central
 
-The release is one signed archive that the owner uploads. A pull request sets `version` in
-`build.gradle.kts`, and its merge commit is tagged `v<version>`. On that tag
+The release is one signed archive, which the owner uploads. A pull request sets `version` in
+`build.gradle.kts`, and its merge commit is tagged `v<version>`; the Java's 1.0.0 is at this point,
+with the bundle not yet made. On that tag
 `./gradlew centralBundle` makes `build/central/ltr8-unicode-units-<version>-central-bundle.zip`,
 the jars, the POM and the module metadata, each with its signature and checksums, and refuses a
-snapshot. `scripts/upload-central-bundle.sh <the zip>` uploads it with the owner's Central Portal
-user token. Central validates the bundle and holds it, and the owner publishes the held deployment
-in the Central Portal. Nothing else publishes it. A pull request then sets the next snapshot. The
+snapshot. The owner runs `scripts/upload-central-bundle.sh <the zip>`, with their own Central
+Portal user token in `CENTRAL_TOKEN_USERNAME` and `CENTRAL_TOKEN_PASSWORD`. Central validates the
+bundle and holds it, and the owner publishes the held deployment in the Central Portal. Nothing
+else publishes it. A pull request then sets the next snapshot. The
 port's CI needs `scripts/fetch-suite.sh` before `./gradlew build`, and so does a build on a desk.
 
 ### TypeScript: npm
@@ -128,16 +132,18 @@ that nothing is released, with the `go get` line in its place. A tag is never mo
 1. ltr8-unicode-units is released before the libraries that depend on it, in all five ports, at one
    version. The other libraries follow in any order.
 2. The owner says that the version is ready, for each port. Each port's release pull request is
-   made and merged by the manager, and no version is set before that word.
+   made and merged by the manager, and a port's version is set by it, on that word and no earlier.
 3. In order of the stops:
-   1. **Java**: the owner has the bundle made on the tag, uploads it, and publishes the held
-      deployment in the Central Portal.
+   1. **Java**: the bundle is made on the tag by `./gradlew centralBundle`. The owner uploads it
+      with their own Central Portal token, and publishes the held deployment in the Central
+      Portal.
    2. **TypeScript**: the owner stages the first version signed in and approves it, makes the
       workflow the trusted publisher, and approves each later stage.
    3. **Python**: the owner makes the `pypi` environment and the pending publisher once, and
       approves the deployment at the environment.
    4. **Rust**: the owner publishes the first version by hand.
-   5. **Go**: the owner pushes the tag, last, once every other port is ready and released.
+   5. **Go**: the owner pushes the tag, once every port of the project is ready to release that
+      version.
 4. Where one port stops, no other is tagged on the strength of it: the word for one port is not
    the word for the next.
 
@@ -145,7 +151,8 @@ that nothing is released, with the `go get` line in its place. A tag is never mo
 
 1. `README.md`'s table names the version each port has released.
 2. This repository is tagged `vX.Y.Z`, on the owner's word.
-3. Each issue of the milestone is closed, and the milestone with them. Those are the issues of
+3. Each issue of the milestone is closed, and the milestone with them. The owner makes the
+   milestone first. Those are the issues of
    code: an issue of documentation or configuration was closed when its change was on `main`.
 4. The branches merged for those issues are deleted, on GitHub and in the local clones, here and
    in each port.

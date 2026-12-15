@@ -40,7 +40,8 @@ Write it for a capable engineer who has never seen this project. In this order:
 4. **What is known and ruled out.** What was tried, what another port does and where, what must
    not change. Point at files; do not paste them.
 5. **The scope.** What is in, and what is not: other findings are reported, not fixed.
-6. **The checks.** The port's own, from its `CLAUDE.md`, Before a pull request, every one, with
+6. **The checks.** The port's own, from its `CLAUDE.md`: its Build, and its A change, or the
+   Python's Shipping a change, which hold the checks before a pull request. Every one, with
    the fix's test shown to fail without the fix. The suite is fetched first: the Java's
    `scripts/fetch-suite.sh` before `./gradlew build`, and the others' `scripts/fetch-references.sh`.
    A change that moves the hub's pin names the full SHA, and the hub's commit must be on `main`
@@ -77,9 +78,10 @@ to do, and that it does it, returns that confirmed.
   > request names the issue it answers, which is there
   > (`gh issue view <n> -R ltr8-io/ltr8-unicode-units`). Read the issue, the diff
   > (`gh pr diff N`) and the code around it. Check the change out and run the checks `CLAUDE.md`
-  > lists under Before a pull request. Judge whether the change does what the issue asks, as the
-  > Unicode Standard and the hub's contract say it should, and whether it keeps the invariants
-  > `CLAUDE.md` names. Change nothing, commit nothing, and do not merge.
+  > lists for a change (its Build, and A change or Shipping a change). Judge whether the change
+  > does what the issue asks, as the Unicode Standard and the hub's contract say it should, and
+  > whether it keeps the invariants `CLAUDE.md` names. Change nothing, commit nothing, and do not
+  > merge.
   >
   > Write the assessment as a comment on the pull request (`gh pr comment N --body-file`). Give
   > each finding its file and line, what goes wrong, and the input that shows it. Say what you
@@ -130,6 +132,5 @@ A branch that is not merged is not touched.
 ## 5. What waits for the owner
 
 A release: its version, its tag and its publishing (`docs/releasing.md`). Nothing else. No
-version is set before the owner agrees it. Tell the owner what
-was merged, what was verified and on which runtimes, what a consumer will see, and what a
-release now holds.
+version is set before the owner agrees it. Tell the owner what was merged, what was verified and on
+which runtimes, what a consumer will see, and what a release now holds.
