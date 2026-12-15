@@ -114,8 +114,11 @@ None.
   a read of a range far into a text pays for the prefix: a UTF-16 index counts the units of the
   text before `pos`, which `utf16_index` and `code_point_index_of_utf16` read a piece at a time.
 - **A Python question over text or octets takes both.** `code_point_length`, `quote`, `escape` and
-  the code-point bounds read a `str` or octets, where the Java has a form for each and the Rust
-  one `impl AsRef<[u8]>`. A `str` subclass is read as the `str` it is, its own methods not run.
+  the code-point bounds read a `str` or octets, where the Java has a form for each and the Rust,
+  for the bounds, a name for each: `is_longer_than_code_points` of a `&str` and
+  `is_longer_than_code_points_bytes` of octets, and likewise for `is_shorter_than_code_points`. The
+  Rust's `code_point_length` takes octets, and a `str`'s count is the host's. A `str` subclass is
+  read as the `str` it is, its own methods not run.
 - **The Python declares `utf16_steps` alone.** A step reads a UTF-16 index, and a Python `str` has
   none of its own. The other capabilities it holds: `lone_surrogates`, `first_lone_surrogate` and
   the negative options. A released `memoryview` is a `ValueError`, as the host raises it.
