@@ -28,7 +28,8 @@ reads "none", the row is a capability that the port declares it lacks
 ([`differences.md`](differences.md)). In Python each question has one function, and a range is its
 `pos` and `endpos`, clamped as `re` clamps them; a question that reads text takes a `str` and one
 that reads octets takes `bytes`, a `bytearray` or a `memoryview`, and `quote`, `escape`,
-`code_point_length` and the code-point bounds take either. A code-point index counts from `pos`, and
+`code_point_length` and the code-point bounds take either. A code-point index counts from `pos`, but
+for `lone_surrogate_index`'s, which counts from the start of the whole text as the Java's does, and
 a UTF-16 or an octet index counts from the start of the whole. The package exports 22 names, and a
 refusal is a `Utf8SyntaxError`, a `ValueError` with the reason, the index and the subpart's length
 as its attributes. In Go each question over text is a function of a `string` and, where it reads
