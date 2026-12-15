@@ -16,12 +16,12 @@ website's source. The manager does not edit the website: what the website should
 here.
 
 The TypeScript has released 1.0.0. The Java, the Python, the Go and the Rust each hold a first
-implementation, merged in their repositories, and the Java's 1.0.0 is being published. The conformance suite's stated cases are written,
-in `conformance/cases/`, and each port's own test, its reader, asks them at a commit of this hub
-that the port pins. The comparison of ports is not written. The library holds no Unicode data that
-changes between versions: graphemes, normalization and case belong to ltr8-unicode-identifier. Every
-other ltr8 library comes to depend on this one for the length of a text. The quotation is a
-caller's tool, and no refusal uses it.
+implementation, merged in their repositories, and the Java's 1.0.0 is being published. The
+conformance suite's stated cases are written, in `conformance/cases/`, and each port's own test, its
+reader, asks them at a commit of this hub that the port pins. The comparison of ports is not
+written. The library holds no Unicode data that changes between versions: graphemes, normalization
+and case belong to ltr8-unicode-identifier. Every other ltr8 library comes to depend on this one for
+the length of a text. The quotation is a caller's tool, and no refusal uses it.
 
 ## The ports
 

@@ -4,10 +4,10 @@ ltr8-unicode-units measures and judges text in Unicode's units -- code points, U
 UTF-16 units -- and quotes it for messages, in several languages.
 
 The TypeScript has released 1.0.0, and the Java, the Python, the Go and the Rust each hold a first
-implementation, merged in their own repositories. This repository is the project's hub, and holds what
-the ports share and none of them owns: the issues, the conformance suite, the questions each port
-answers and the versions, for every language. The documentation of the ltr8 libraries is published
-at https://ltr8.io.
+implementation, merged in their own repositories. This repository is the project's hub, and holds
+what the ports share and none of them owns: the issues, the conformance suite, the questions each
+port answers and the versions, for every language. The documentation of the ltr8 libraries is
+published at https://ltr8.io.
 
 ## What the library answers
 
