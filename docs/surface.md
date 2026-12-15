@@ -6,15 +6,16 @@ format of [`../conformance/cases/README.md`](../conformance/cases/README.md) tha
 the question and never for a class or a method, so that a port's names can change and the suite's
 cannot. A name a port adds or changes is added or changed here in the same change.
 
-The names are those of the two implementations that exist, neither released and neither yet in its
-port's repository: the Java's in `io.ltr8.unicode.units`, built in ltr8-io-tson-java's
-`ltr8-unicode-units` module, and the TypeScript's in ltr8-io-tson-typescript's
-`packages/tson/src/unicode-units`. In Java each question has a whole form and a range form
-`(…, from, to)`, and each that reads octets takes a `byte[]` or a `ByteBuffer`, the buffer read by
-absolute index from its position to its limit. In TypeScript `from` and `to` are optional
-arguments of the one function, and octets are a `Uint8Array`. The TypeScript's modules are the
-Java's classes, `codePoints.ts`, `utf8.ts`, `utf16.ts` and `quote.ts`, each exporting plain
-functions whose names carry the unit, from one entry point.
+The names are those of the two implementations that exist, neither released, each in its port's
+repository: the Java's in `io.ltr8.unicode.units`, in ltr8-unicode-units-java, and the TypeScript's
+in ltr8-unicode-units-typescript. They were first built in ltr8-io-tson-java's `ltr8-unicode-units`
+module and ltr8-io-tson-typescript's `packages/tson/src/unicode-units`, which hold frozen copies; a
+change is made in the port. In Java each question has a whole form and a range form `(…, from, to)`,
+and each that reads octets takes a `byte[]` or a `ByteBuffer`, the buffer read by absolute index
+from its position to its limit. In TypeScript `from` and `to` are optional arguments of the one
+function, and octets are a `Uint8Array`. The TypeScript's modules are the Java's classes,
+`codePoints.ts`, `utf8.ts`, `utf16.ts` and `quote.ts`, each exporting plain functions whose names
+carry the unit, from one entry point.
 
 ## Counting
 
@@ -127,7 +128,10 @@ the port's to record, in its README or, until it has one, where the port is held
 
 A port exports the questions above and nothing else: for a library this stable an export is a
 promise every port keeps, so a question becomes one only with a form in every port and cases
-here.
+here. A form may be the host's own expression, as Go's `len(s)` for the octets of a text's UTF-8,
+where the host answers the question exactly; the port then exports nothing for it, and its reader
+asks the host's form. A port lacks a form only for a question its declarations mark
+([`differences.md`](differences.md)).
 
 Each port may hold more for its own use and its own tests, unexported. The TypeScript holds, in its
 modules and marked internal, a pair's code point, a code point's UTF-16 and UTF-8 lengths, the
