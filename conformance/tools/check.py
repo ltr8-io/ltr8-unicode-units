@@ -8,10 +8,11 @@ usage: check.py [--cases DIR]
 Given ``--cases``, it checks that directory and not the hub's, and skips the comparison with the
 writer: it is how a copy with planted faults is checked.
 
-Beside the contract it holds three rules of this hub's README: a case of a bound holds its limit; a
-case of a format that reads octets alone holds no text that has none; and each refusal of
-``utf8-text`` has a case of ``utf8-maximal-subpart`` of the same octets, its id the same but for
-the format.
+Beside the contract it holds five rules of this hub's README: a case of a bound holds its limit,
+and a case of an index format its index; a case of a format that reads octets alone holds no text
+that has none; each refusal of ``utf8-text`` has a case of ``utf8-maximal-subpart`` of the same
+octets, its id the same but for the format; and a refusal for ``INSIDE_CHARACTER`` is in the family
+``choice-inside-character``, which holds no other case.
 """
 
 from __future__ import annotations
@@ -34,7 +35,19 @@ BOUNDS = {
     "utf8-octets-more-than": ("max", False),
     "utf8-octets-fewer-than": ("min", False),
 }
-OCTETS_ALONE = ("utf16-units", "utf8-text", "utf8-maximal-subpart")
+INDEX = lc.an_int(-(2**31), 2**31 - 1)
+# Each index format: whether it reads octets, and whether an index can stand inside a character.
+INDEXES = {
+    "utf16-index-of-code-point": (False, False),
+    "code-point-index-of-utf16": (False, True),
+    "octet-index-of-code-point": (True, False),
+    "code-point-index-of-octet": (True, True),
+}
+INSIDE = "choice-inside-character"
+OCTETS_ALONE = (
+    "utf16-units", "utf8-text", "utf8-maximal-subpart", "octet-index-of-code-point",
+    "code-point-index-of-octet",
+)  # fmt: skip
 UTF8 = {"INVALID_START": True, "INVALID_CONTINUATION": True, "TRUNCATED": True}
 
 SPEC = lc.Spec(
@@ -55,6 +68,16 @@ SPEC = lc.Spec(
             "utf8-maximal-subpart", octets=True, value=lc.an_int(0, 3)
         ),
         "quotation": lc.Format("quotation", octets=True, value=lc.a_string()),
+        **{
+            name: lc.Format(
+                name,
+                octets=octets,
+                options={"index": INDEX},
+                reasons={"OUT_OF_RANGE": False} | ({"INSIDE_CHARACTER": True} if inside else {}),
+                value=lc.an_int(),
+            )
+            for name, (octets, inside) in INDEXES.items()
+        },
     }
 )
 
@@ -76,6 +99,12 @@ def hub_faults(cases_dir: Path) -> list[str]:
             by_id[str(case.get("id"))] = case
             if fmt in BOUNDS and BOUNDS[fmt][0] not in case.get("options", {}):
                 faults.append(f"{where}: a bound with no {BOUNDS[fmt][0]}")
+            if fmt in INDEXES and "index" not in case.get("options", {}):
+                faults.append(f"{where}: an index format with no index")
+            refused = case.get("refused")
+            inside = isinstance(refused, dict) and refused.get("reason") == "INSIDE_CHARACTER"
+            if inside != (path.stem == INSIDE):
+                faults.append(f"{where}: {INSIDE} has each refusal inside a character, no more")
             if fmt in OCTETS_ALONE and lc.holds_code_points(case.get("input")):
                 faults.append(f"{where}: {fmt} reads octets alone, and the input has none")
             accepted = case.get("accepted")
