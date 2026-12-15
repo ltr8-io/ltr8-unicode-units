@@ -1,8 +1,8 @@
-# Contributing to ltr8-unicode-text
+# Contributing to ltr8-unicode-units
 
-Thank you for wanting to help. ltr8-unicode-text is one library in several languages, and its value
+Thank you for wanting to help. ltr8-unicode-units is one library in several languages, and its value
 is that every port answers alike. The way to contribute is to file an issue here, at
-[ltr8-io/ltr8-unicode-text/issues](https://github.com/ltr8-io/ltr8-unicode-text/issues).
+[ltr8-io/ltr8-unicode-units/issues](https://github.com/ltr8-io/ltr8-unicode-units/issues).
 
 The project is being set up, and its scope is not yet decided. Until it is, the useful issue is a
 proposal: something the project should do, and the standard that says what.
@@ -22,4 +22,4 @@ requests enforces this rule.
 
 ## Licence
 
-ltr8-unicode-text is under the Apache License 2.0; see [LICENSE](LICENSE).
+ltr8-unicode-units is under the Apache License 2.0; see [LICENSE](LICENSE).
