@@ -123,17 +123,15 @@ order mark is kept; and no class of a Java library implements `Serializable`.
 
 ## What a refusal holds
 
-A refusal holds nothing of the input: a reason, an index and a length or count, and no character
-or octet of the text or octets refused, quoted or otherwise, and no cause from the host that names
-one. A refusal is safe to log. The reasons are `INVALID_START`, `INVALID_CONTINUATION` and
+A refusal holds nothing of the input, in every ltr8 library. The rule is the case format's
+contract, in `conformance/cases/README.md` (Judging a case), and this library's own section there,
+What a refusal holds, points to it. The reasons are `INVALID_START`, `INVALID_CONTINUATION` and
 `TRUNCATED`, with the index of the sequence's first octet and the length of its maximal subpart,
 and `OUT_OF_RANGE` with no index, for an index format, a step or a code point's name. The reason,
-the index and the length are the contract between ports. The message is each port's own: it
-states them, and holds nothing else of the input. An error that states an argument the caller gave,
-an index, a limit or a code point, is outside the rule. The quotation is the caller's tool, one set
-of escapes the same in every port at one version, and a minor release may change it.
-`conformance/cases/README.md`, What a refusal holds, is the statement. Each port's own test shows
-that no path that refuses puts the input in its message or its cause.
+the index and the length are the contract between ports. The message is each port's own. The
+quotation is the caller's tool, one set of escapes the same in every port at one version, and a
+minor release may change it. Each port's own test shows that no path that refuses puts the input in
+its message or its cause.
 
 ## Issues
 
