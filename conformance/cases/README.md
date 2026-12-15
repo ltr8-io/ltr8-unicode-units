@@ -595,13 +595,16 @@ every case. Every case of the thirteen formats holds its option, and the checker
 
 ## The capabilities
 
-| Capability | Cases | A port lacks it where |
+| Capability | Cases it marks | A port lacks it where |
 |---|---:|---|
 | `octets` | 4,539 | its reads take a string, and none takes octets |
 | `lone_surrogates` | 2,342 | its string cannot hold a lone surrogate, or is octets |
 | `utf16_steps` | 1,552 | its string's index is no UTF-16 unit's, so it has no step over one |
 | `first_lone_surrogate` | 243 | its string cannot hold a lone surrogate, so it has none to find |
 | `negative_options` | 229 | its limit, index or code point is of a type that holds no value below 0 |
+
+A case that two declarations mark is counted under each, so a port's skips are not the column's
+sum: a reader counts a skipped case once, under the first declaration that marks it.
 
 `utf16-units`, `utf8-text`, `utf8-maximal-subpart`, `octet-index-of-code-point` and
 `code-point-index-of-octet` read octets alone, so a port that lacked
