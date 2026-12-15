@@ -27,13 +27,13 @@ functions whose names carry the unit, from one entry point.
 
 ## Bounds
 
-| Question                                                            | Format                   | Java                                                    | TypeScript                                              |
-| ------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------- | ------------------------------------------------------- |
-| Whether a text, or UTF-8 octets, holds more than `max` code points  | `code-points-more-than`  | `CodePoints.isLongerThan(CharSequence \                 | byte[] \                                                |
-| Whether a text, or UTF-8 octets, holds fewer than `min` code points | `code-points-fewer-than` | `CodePoints.isShorterThan(CharSequence \                | byte[] \                                                |
-| Whether a text's UTF-8 is more than `max` octets                    | `utf8-octets-more-than`  | `Utf8.isLongerThan(CharSequence, long max)`             | `isLongerThanUtf8Bytes(string, max)`                    |
-| Whether a text's UTF-8 is fewer than `min` octets                   | `utf8-octets-fewer-than` | `Utf8.isShorterThan(CharSequence, long min)`            | `isShorterThanUtf8Bytes(string, min)`                   |
-| A limit below zero                                                  | `choice-negative-limit`  | answered: more than it is `true`, fewer than it `false` | answered: more than it is `true`, fewer than it `false` |
+| Question                                                            | Format                   | Java                                                                       | TypeScript                                              |
+| ------------------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Whether a text, or UTF-8 octets, holds more than `max` code points  | `code-points-more-than`  | `CodePoints.isLongerThan(CharSequence \| byte[] \| ByteBuffer, long max)`  | `isLongerThanCodePoints(string \| Uint8Array, max)`     |
+| Whether a text, or UTF-8 octets, holds fewer than `min` code points | `code-points-fewer-than` | `CodePoints.isShorterThan(CharSequence \| byte[] \| ByteBuffer, long min)` | `isShorterThanCodePoints(string \| Uint8Array, min)`    |
+| Whether a text's UTF-8 is more than `max` octets                    | `utf8-octets-more-than`  | `Utf8.isLongerThan(CharSequence, long max)`                                | `isLongerThanUtf8Bytes(string, max)`                    |
+| Whether a text's UTF-8 is fewer than `min` octets                   | `utf8-octets-fewer-than` | `Utf8.isShorterThan(CharSequence, long min)`                               | `isShorterThanUtf8Bytes(string, min)`                   |
+| A limit below zero                                                  | `choice-negative-limit`  | answered: more than it is `true`, fewer than it `false`                    | answered: more than it is `true`, fewer than it `false` |
 
 ## Lone surrogates
 
@@ -43,22 +43,23 @@ functions whose names carry the unit, from one entry point.
 
 ## UTF-8
 
-| Question                                                       | Format                 | Java                                                                                            | TypeScript                                      |
-| -------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| The text UTF-8 octets encode, raising a refusal                | `utf8-text`            | `Utf8.decode(byte[] \                                                                           | ByteBuffer)` → `String`                         |
-| Whether octets are UTF-8, raising a refusal and making no text | `utf8-text`            | `Utf8.check(byte[] \                                                                            | ByteBuffer)`                                    |
-| Whether octets are UTF-8                                       | `utf8-text`            | `Utf8.isValid(byte[] \                                                                          | ByteBuffer)`                                    |
-| The refusal raised                                             | `utf8-text`            | `Utf8SyntaxException`, an `IllegalArgumentException`                                            | `Utf8SyntaxError`, a `SyntaxError`              |
-| Its reason                                                     | `utf8-text`            | `reason()` → `Utf8SyntaxException.Reason`: `INVALID_START`, `INVALID_CONTINUATION`, `TRUNCATED` | `reason` → `Utf8Reason`, the same three strings |
-| Its index, the first octet of the sequence refused             | `utf8-text`            | `index()`                                                                                       | `index`                                         |
-| The octets of the sequence's maximal subpart                   | `utf8-maximal-subpart` | `length()`                                                                                      | `length`                                        |
+| Question                                                                   | Format                              | Java                                                                                                        | TypeScript                                                  |
+| -------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| The text UTF-8 octets encode, raising a refusal                            | `utf8-text`                         | `Utf8.decode(byte[] \| ByteBuffer)` → `String`                                                              | `decodeUtf8(Uint8Array)`                                    |
+| Whether octets are UTF-8, raising a refusal and making no text             | `utf8-text`                         | `Utf8.check(byte[] \| ByteBuffer)`                                                                          | `checkUtf8(Uint8Array)`                                     |
+| Whether octets are UTF-8                                                   | `utf8-text`                         | `Utf8.isValid(byte[] \| ByteBuffer)`                                                                        | `isValidUtf8(Uint8Array)`                                   |
+| Octets read to the caller's value, or the refusal answered without raising | `utf8-text`, `utf8-maximal-subpart` | `Utf8.read(byte[] \| ByteBuffer, Utf8Value, Utf8Refusal)`, which hands the refusal to the caller's function | `utf8Refusal(Uint8Array)` → a `Utf8Refusal`, or `undefined` |
+| The refusal raised                                                         | `utf8-text`                         | `Utf8SyntaxException`, an `IllegalArgumentException`                                                        | `Utf8SyntaxError`, a `SyntaxError`                          |
+| Its reason                                                                 | `utf8-text`                         | `reason()` → `Utf8SyntaxException.Reason`: `INVALID_START`, `INVALID_CONTINUATION`, `TRUNCATED`             | `reason` → `Utf8Reason`, the same three strings             |
+| Its index, the first octet of the sequence refused                         | `utf8-text`                         | `index()`                                                                                                   | `index`                                                     |
+| The octets of the sequence's maximal subpart                               | `utf8-maximal-subpart`              | `length()`                                                                                                  | `length`                                                    |
 
 ## Quoting
 
-| Question                      | Format      | Java                                | TypeScript              |
-| ----------------------------- | ----------- | ----------------------------------- | ----------------------- |
-| The quotation of a text       | `quotation` | `Quote.of(CharSequence)` → `String` | `quote(string)`         |
-| The quotation of UTF-8 octets | `quotation` | `Quote.of(byte[] \                  | ByteBuffer)` → `String` |
+| Question                      | Format      | Java                                        | TypeScript          |
+| ----------------------------- | ----------- | ------------------------------------------- | ------------------- |
+| The quotation of a text       | `quotation` | `Quote.of(CharSequence)` → `String`         | `quote(string)`     |
+| The quotation of UTF-8 octets | `quotation` | `Quote.of(byte[] \| ByteBuffer)` → `String` | `quote(Uint8Array)` |
 
 ## Beyond the suite
 
@@ -68,11 +69,10 @@ here. One export is a question no case asks yet: the code point at an index with
 the Java's `CodePoints.at(CharSequence, index, to)` and the TypeScript's
 `codePointAt(string, index, to)`.
 
-Each port may hold more for its own use and its own tests, unexported. The TypeScript holds, in
-its modules and marked internal, the code point before an index and stepping by one, a pair's
-code point, a code point's UTF-16 and UTF-8 lengths, the surrogate and scalar-value predicates,
-whether the unit at an index is a lone surrogate, conversions between UTF-16 and code-point
-indexes, the UTF-8 refusal answered without raising, a decode that answers nothing where it
-refuses, the length of one sequence, `encodeUtf8`, `codePointName`, the quotation's bound, and
-the ASCII predicate and lower-casing. Which of them a caller needs, and so whether one becomes a
-question, is for the owner to decide.
+Each port may hold more for its own use and its own tests, unexported. The TypeScript holds, in its
+modules and marked internal, the code point before an index and stepping by one, a pair's code
+point, a code point's UTF-16 and UTF-8 lengths, the surrogate and scalar-value predicates, whether
+the unit at an index is a lone surrogate, conversions between UTF-16 and code-point indexes, a
+decode that answers nothing where it refuses, the length of one sequence, `encodeUtf8`,
+`codePointName`, the quotation's bound, and the ASCII predicate and lower-casing. Which of them a
+caller needs, and so whether one becomes a question, is for the owner to decide.
