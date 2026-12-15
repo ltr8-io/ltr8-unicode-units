@@ -1,0 +1,61 @@
+# Where the ports differ on purpose
+
+A difference between two ports is a defect in one of them unless it is listed here. An entry says
+what differs, why, and whether it changes an answer: one that does has a rule in the conformance
+suite, named in the entry, so that the suite expects it and nothing else.
+
+The owner's decisions behind these entries are in ltr8-io-standards' `docs/unicode-units-ports.md`,
+What the owner decided. None changes an answer.
+
+## Capability declarations
+
+A port declares each capability of the suite it lacks, and its reader skips the cases that mark it
+and no others ([`conformance/cases/README.md`](../conformance/cases/README.md), The
+capabilities). A case marked by two declarations is skipped once.
+
+| Port       | Declares it lacks                                                            |
+| ---------- | ---------------------------------------------------------------------------- |
+| Java       | none                                                                         |
+| TypeScript | none                                                                         |
+| Python     | `utf16_steps`                                                                |
+| Go         | `lone_surrogates`, `utf16_steps`, `first_lone_surrogate`                     |
+| Rust       | `lone_surrogates`, `utf16_steps`, `first_lone_surrogate`, `negative_options` |
+
+A port's reader asserts the number of cases it runs and skips for each declaration, against the
+suite it pins.
+
+- **`lone_surrogates`.** A Go `string` holds a lone surrogate only as the octets `ED A0 80`, which
+  are no UTF-8 and three maximal subparts, so every count of it in code points would differ from
+  the case's. A Rust `&str` holds none. A Python `str` holds them, and counts each one.
+- **`utf16_steps`.** The steps read a UTF-16 index, the unit of Java's and JavaScript's strings and
+  of their loops over code points. A Python index counts code points, and a Go or Rust index
+  octets, and each host has its own loop: iterating a `str`, `for range` over a `string`, and
+  `str::chars`.
+- **`first_lone_surrogate`.** A Go `string` and a Rust `&str` cannot hold a lone surrogate, so there
+  is none to find. Python finds it, and answers a code-point index.
+- **`negative_options`.** Rust's limits and indexes are `usize` and its code point a `u32`, the
+  types a Rust caller holds, and neither holds a value below 0. Python's `int`, and Go's `int` and
+  `int64`, hold every option of the suite.
+
+## Ones that change an answer
+
+None.
+
+## Ones that change no answer
+
+- **A high surrogate followed by a low one is two code points in Python.** A `str` holds code
+  points, so it can hold the two one after the other, beside the one supplementary character they
+  are in UTF-16. The Python answers them as its own two code points: two lone surrogates, each one
+  code point that `first-lone-surrogate` finds and a quotation escapes, and three octets of
+  `utf8-octets`, six in all. A Java `String` and a JavaScript string hold the same two units as one
+  pair, of one code point and four octets. No case asks it, since the case format never holds a high
+  surrogate directly followed by a low one.
+- **What a text is differs, and with it what an index counts.** The Java and the TypeScript read a
+  string, whose index counts UTF-16 units, and octets, whose index counts octets. The Python reads a
+  `str`, whose index counts code points, and octets. The Go and the Rust read a `string` or a
+  `&str`, and octets, and count octets. Each reader converts the case's code-point index into its
+  port's unit, as the contract's Indexes and lengths says.
+- **A row of [`surface.md`](surface.md) may name the host's own expression**, as Go's `len(s)`,
+  Rust's `s.len()` and Python's `len(text)`, where the host answers the question exactly. The port
+  then exports nothing for the row, and its reader asks the host's form, which the suite holds as it
+  holds any port's.

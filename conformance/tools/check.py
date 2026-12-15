@@ -14,7 +14,8 @@ point, and the empty text as its input; a case of a format that reads octets alo
 that has none; each refusal of ``utf8-text`` has a case of ``utf8-maximal-subpart`` of the same
 octets, its id the same but for the format; the family ``choice-inside-character`` holds exactly
 the cases whose index falls inside a character; and the family ``choice-step-inside-pair`` exactly
-the cases of a step whose index falls between a surrogate pair's halves.
+the cases of a step whose index falls between a surrogate pair's halves. The capabilities of the
+hub's own are those ``write_cases.marks`` marks, counted against the README's table.
 """
 
 from __future__ import annotations
@@ -99,7 +100,8 @@ SPEC = lc.Spec(
             for name in STEPS
         },
         "escape": lc.Format("escape", octets=True, value=lc.a_string()),
-    }
+    },
+    marks=write_cases.marks,
 )
 
 

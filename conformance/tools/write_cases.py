@@ -405,6 +405,21 @@ def is_lone(c: int) -> bool:
     return 0xD800 <= c <= 0xDFFF
 
 
+def marks(case: dict) -> list[str]:
+    """The capabilities of this hub's own that a case marks, as ``../cases/README.md``'s The
+    capabilities states each: a step, which reads UTF-16 indexes; ``first-lone-surrogate``, of a
+    text that may hold one; an option below 0."""
+    out = []
+    if case.get("format") in STEPS:
+        out.append("utf16_steps")
+    if case.get("format") == "first-lone-surrogate":
+        out.append("first_lone_surrogate")
+    options = case.get("options")
+    if isinstance(options, dict) and any(type(v) is int and v < 0 for v in options.values()):
+        out.append("negative_options")
+    return out
+
+
 class Writer:
     """Collects the cases of the suite, each answer computed as the module's docstring says."""
 

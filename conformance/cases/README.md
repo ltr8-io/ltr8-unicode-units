@@ -410,7 +410,8 @@ stated once, by `utf8-text`. Every case of `utf8-text` that refuses has a case o
   the text: a surrogate that is half of a pair is no code point of it. The index counts code
   points, as the contract's indexes do, and a port converts its own, UTF-16 units in Java and
   JavaScript, as it converts a refusal's. `{}` says the text holds none, which a port says in its
-  own idiom: -1 in Java and TypeScript.
+  own idiom: -1 in Java and TypeScript. A port whose string cannot hold a lone surrogate, as Go's
+  and Rust's, has no such read, and declares `first_lone_surrogate` (The capabilities).
 
 ### The bounds
 
@@ -424,7 +425,9 @@ a port whose arithmetic on a limit could overflow.
 
 A limit below zero is answered as arithmetic answers it: every count is more than it, and none is
 fewer. That a port takes such a limit at all is the library's choice, and the
-`choice-negative-limit` family holds every case that rests on it.
+`choice-negative-limit` family holds every case that rests on it. A port whose limit holds no
+value below 0, as Rust's `usize`, declares `negative_options` (The capabilities), which marks a
+negative index and code point too.
 
 ### The quotation
 
@@ -511,7 +514,8 @@ is, `U+D800`. A `code_point` below 0 or past U+10FFFF is refused `OUT_OF_RANGE`,
 A loop over a text's code points steps through its UTF-16 units, as Java's and JavaScript's
 strings hold them. The four steps ask it. Each takes `index`, a UTF-16 index, and answers a code
 point or a UTF-16 index, as the index formats answer one: a value, of which a reader converts no
-part.
+part. A port whose string has no UTF-16 index, as Python's, Go's and Rust's, has no step, and
+declares `utf16_steps` (The capabilities).
 
 - **`code-point-at`** answers the code point at `index`: a high surrogate and the low surrogate
   after it, where that low surrogate is before the end, are one code point, and a surrogate that
@@ -558,8 +562,10 @@ its octets read in order. The index formats, the steps and `code-point-name` ref
 
 The index of the first three is always of the sequence's first octet, whichever of its octets breaks
 the rule. Their names are those of Python's three (`invalid start byte`, `invalid continuation
-byte`, `unexpected end of data`), whose `start` is the index; Rust's `Utf8Error` tells the same
-three apart. Section 3.9 names none of them.
+byte`, `unexpected end of data`), whose `start` is the index. Rust's `Utf8Error` tells `TRUNCATED`
+alone apart, by an `error_len()` of `None`, and its `valid_up_to()` is the index: `80` and `E0 80`
+each give `error_len() == Some(1)`. The octet at `valid_up_to()` tells the other two apart, C2 to F4
+being `INVALID_CONTINUATION` and any other `INVALID_START`. Section 3.9 names none of them.
 
 ## The options
 
@@ -593,11 +599,26 @@ every case. Every case of the thirteen formats holds its option, and the checker
 |---|---:|---|
 | `octets` | 4,539 | its reads take a string, and none takes octets |
 | `lone_surrogates` | 2,342 | its string cannot hold a lone surrogate, or is octets |
+| `utf16_steps` | 1,552 | its string's index is no UTF-16 unit's, so it has no step over one |
+| `first_lone_surrogate` | 243 | its string cannot hold a lone surrogate, so it has none to find |
+| `negative_options` | 229 | its limit, index or code point is of a type that holds no value below 0 |
 
 `utf16-units`, `utf8-text`, `utf8-maximal-subpart`, `octet-index-of-code-point` and
 `code-point-index-of-octet` read octets alone, so a port that lacked
 octets could ask none of their cases, those of an `input` included, which the capability `octets`
 does not mark. Every port of this library reads octets.
+
+The last three are this hub's own. `utf16_steps` marks every case of the four steps,
+`code-point-at`, `code-point-before`, `next-code-point-index` and `previous-code-point-index`, whose
+`index` counts UTF-16 units, which a port whose index counts code points or octets has no step over.
+`first_lone_surrogate` marks every case of `first-lone-surrogate`, a text that holds no lone
+surrogate among them, which a port whose string cannot hold one has no read of. `negative_options`
+marks every case with an option below 0, a bound's limit, an `index` or a `code_point`, which a port
+whose type for each holds no value below 0 cannot ask.
+
+Java and TypeScript declare none of the five. Python declares `utf16_steps`, Go `lone_surrogates`,
+`utf16_steps` and `first_lone_surrogate`, and Rust those three and `negative_options`;
+[`../../docs/differences.md`](../../docs/differences.md) says why, and what each skips.
 
 ## The families
 

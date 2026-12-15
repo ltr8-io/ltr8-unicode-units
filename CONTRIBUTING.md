@@ -4,8 +4,10 @@ Thank you for wanting to help. ltr8-unicode-units is one library in several lang
 is that every port answers alike. The way to contribute is to file an issue here, at
 [ltr8-io/ltr8-unicode-units/issues](https://github.com/ltr8-io/ltr8-unicode-units/issues).
 
-The project is being set up, and its scope is not yet decided. Until it is, the useful issue is a
-proposal: something the project should do, and the standard that says what.
+The questions the library answers are the conformance suite's and
+[docs/surface.md](docs/surface.md)'s. A useful issue is a case a port answers wrongly, a question
+the suite does not settle, or a proposal: something the project should do, and the standard that
+says what.
 
 Every report goes here, whichever port it concerns. The ports' own repositories take no issues.
 
