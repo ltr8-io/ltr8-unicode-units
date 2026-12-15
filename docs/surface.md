@@ -76,6 +76,22 @@ Each has a range form `(…, from, to, index)`, in which the code-point index co
 the UTF-16 or octet index is absolute. A reader maps `IndexOutOfBoundsException` and `RangeError`
 to `OUT_OF_RANGE`.
 
+## The host's own
+
+A port answers a question with its host's own implementation wherever that is faster than the port's
+scan, for every question of this library: a strict UTF-8 decoder, a code-point count, a length in
+UTF-8. The host's implementation is held to the suite as the port's own code is, so a port uses it
+only where it answers alike: it refuses what the suite refuses and nothing else, keeps a byte order
+mark, and counts a lone surrogate and a maximal subpart as the suite counts them. Where it answers
+less, the port's scan answers the rest: a host's decoder that refuses names no reason or index, so
+the port's scan runs after the refusal to find them, and a text the decoder accepts is never
+scanned.
+
+A port asks whether its host has the implementation where a host may not: a JavaScript runtime
+without `TextDecoder` is read by the port's own scan. Which of the host's implementations a port
+uses, and the measurements that chose it, are the port's to record, in its README beside its
+figures.
+
 ## Beyond the suite
 
 A port exports the questions above and nothing else: for a library this stable an export is a
