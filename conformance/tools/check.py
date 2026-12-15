@@ -8,11 +8,13 @@ usage: check.py [--cases DIR]
 Given ``--cases``, it checks that directory and not the hub's, and skips the comparison with the
 writer: it is how a copy with planted faults is checked.
 
-Beside the contract it holds five rules of this hub's README: a case of a bound holds its limit,
-and a case of an index format its index; a case of a format that reads octets alone holds no text
+Beside the contract it holds these rules of this hub's README: a case of a bound holds its limit,
+and a case of an index format or a step its index; a case of ``code-point-name`` holds its code
+point, and the empty text as its input; a case of a format that reads octets alone holds no text
 that has none; each refusal of ``utf8-text`` has a case of ``utf8-maximal-subpart`` of the same
-octets, its id the same but for the format; and the family ``choice-inside-character`` holds
-exactly the cases whose index falls inside a character.
+octets, its id the same but for the format; the family ``choice-inside-character`` holds exactly
+the cases whose index falls inside a character; and the family ``choice-step-inside-pair`` exactly
+the cases of a step whose index falls between a surrogate pair's halves.
 """
 
 from __future__ import annotations
@@ -44,6 +46,9 @@ INDEXES = {
     "code-point-index-of-octet": True,
 }
 INSIDE = "choice-inside-character"
+STEPS = ("code-point-at", "code-point-before", "next-code-point-index", "previous-code-point-index")
+INSIDE_PAIR = "choice-step-inside-pair"
+NAME = r"U\+([0-9A-F]{4}|[1-9A-F][0-9A-F]{4}|10[0-9A-F]{4})"
 OCTETS_ALONE = (
     "utf16-units", "utf8-text", "utf8-maximal-subpart", "octet-index-of-code-point",
     "code-point-index-of-octet",
@@ -78,6 +83,22 @@ SPEC = lc.Spec(
             )
             for name, octets in INDEXES.items()
         },
+        "code-point-name": lc.Format(
+            "code-point-name",
+            options={"code_point": INDEX},
+            reasons={"OUT_OF_RANGE": False},
+            value=lc.a_string(NAME),
+        ),
+        **{
+            name: lc.Format(
+                name,
+                options={"index": INDEX},
+                reasons={"OUT_OF_RANGE": False},
+                value=lc.an_int(0, 0x10FFFF) if name.startswith("code-point") else lc.an_int(),
+            )
+            for name in STEPS
+        },
+        "escape": lc.Format("escape", octets=True, value=lc.a_string()),
     }
 )
 
@@ -102,6 +123,19 @@ def is_inside(case: dict) -> bool:
     return 0 <= index < end and index not in starts
 
 
+def is_inside_pair(case: dict) -> bool:
+    """Whether a step's index falls between the halves of a surrogate pair of its input."""
+    index = case.get("options", {}).get("index")
+    if case.get("format") not in STEPS or type(index) is not int:
+        return False
+    try:
+        cps = lc.code_points(case.get("input", ""))
+        starts = {lc.utf16_index(cps, i) for i in range(len(cps))}
+    except (TypeError, ValueError):
+        return False  # the contract's check names it
+    return 0 < index < lc.utf16_index(cps, len(cps)) and index not in starts
+
+
 def hub_faults(cases_dir: Path) -> list[str]:
     """The README's rules the contract leaves to the hub."""
     faults = []
@@ -119,10 +153,16 @@ def hub_faults(cases_dir: Path) -> list[str]:
             by_id[str(case.get("id"))] = case
             if fmt in BOUNDS and BOUNDS[fmt][0] not in case.get("options", {}):
                 faults.append(f"{where}: a bound with no {BOUNDS[fmt][0]}")
-            if fmt in INDEXES and "index" not in case.get("options", {}):
-                faults.append(f"{where}: an index format with no index")
+            if (fmt in INDEXES or fmt in STEPS) and "index" not in case.get("options", {}):
+                faults.append(f"{where}: {fmt} with no index")
+            if fmt == "code-point-name" and "code_point" not in case.get("options", {}):
+                faults.append(f"{where}: {fmt} with no code_point")
+            if fmt == "code-point-name" and case.get("input") != "":
+                faults.append(f"{where}: {fmt} reads no text, and its input is the empty text")
             if is_inside(case) != (path.stem == INSIDE):
                 faults.append(f"{where}: {INSIDE} has each index inside a character, no more")
+            if is_inside_pair(case) != (path.stem == INSIDE_PAIR):
+                faults.append(f"{where}: {INSIDE_PAIR} has each step inside a pair, no more")
             if fmt in OCTETS_ALONE and lc.holds_code_points(case.get("input")):
                 faults.append(f"{where}: {fmt} reads octets alone, and the input has none")
             accepted = case.get("accepted")

@@ -35,6 +35,19 @@ the last code point decoded; octets' prefixes decoded with ``errors="replace"``,
 where a code point starts and nowhere else, and which ends in the U+FFFD of the character a prefix
 cuts, so that the count less one is that character's index.
 
+A step's answer is computed from the text's UTF-16 units, made from its code points by the README's
+widths, a pair read where a high surrogate meets a low one within the text; and again by
+Python's ``utf-16-le`` codec with ``surrogatepass``, the units from ``index`` decoded and the first
+code point taken, or those before it and the last taken, a pair the slice cuts decoding to its half
+alone.
+
+A code point's name is written by the README's digits, a nibble at a time; and again by Python's
+``chr`` and ``format``, ``chr`` refusing what is no code point.
+
+An escape is the quotation's table written over the whole text, with no quotes and no bound; and
+again by ``quote_by_category``, the second means of quotations, over each forty code points of the
+text, the quotes taken off, which holds the escape to the quotation it is written into.
+
 ``--check`` writes nothing, and exits 1 if a file differs from what this script would write.
 """
 
@@ -65,6 +78,15 @@ OCTET_INDEXES = (OCTET_OF_CODE_POINT, CODE_POINT_OF_OCTET)
 # The formats whose index, in UTF-16 units or octets, can fall inside a character.
 UNIT_INDEXES = (CODE_POINT_OF_UTF16, CODE_POINT_OF_OCTET)
 OUT_OF_RANGE = {"refused": {"reason": "OUT_OF_RANGE"}}
+CODE_POINT_NAME = "code-point-name"
+CODE_POINT_AT = "code-point-at"
+CODE_POINT_BEFORE = "code-point-before"
+NEXT_INDEX = "next-code-point-index"
+PREVIOUS_INDEX = "previous-code-point-index"
+STEPS = (CODE_POINT_AT, CODE_POINT_BEFORE, NEXT_INDEX, PREVIOUS_INDEX)
+# The steps that read the code point from an index forward; the others read the one before it.
+FORWARD = (CODE_POINT_AT, NEXT_INDEX)
+EXTREMES_32 = (-(2**31), 2**31 - 1)
 NEGATIVE = (-lc.LARGEST, -(2**31) - 1, -(2**31), -2, -1)
 GRIN = "\U0001f600"
 
@@ -196,15 +218,72 @@ def index_by_starts(starts: list[int], end: int, fmt: str, index: int) -> dict:
     return {"accepted": max(i for i, start in enumerate(starts) if start <= index)}
 
 
-def quote_by_table(code_points: list[int]) -> str:
-    out = ['"']
-    for c in code_points[:BOUND]:
+def escape_by_table(code_points: list[int]) -> str:
+    out = []
+    for c in code_points:
         if any(first <= c <= last for first, last in ESCAPED):
             out.append(f"\\u{c:04X}" if c <= 0xFFFF else f"\\u{{{c:X}}}")
         else:
             out.append(chr(c))
-    out.append('..."' if len(code_points) > BOUND else '"')
     return "".join(out)
+
+
+def quote_by_table(code_points: list[int]) -> str:
+    more = "..." if len(code_points) > BOUND else ""
+    return '"' + escape_by_table(code_points[:BOUND]) + more + '"'
+
+
+def utf16_units(code_points: list[int]) -> list[int]:
+    """A text's UTF-16 units, a lone surrogate one unit as itself."""
+    units = []
+    for c in code_points:
+        if c > 0xFFFF:
+            units += [0xD800 | (c - 0x10000) >> 10, 0xDC00 | (c - 0x10000) & 0x3FF]
+        else:
+            units.append(c)
+    return units
+
+
+def is_high(unit: int) -> bool:
+    return 0xD800 <= unit <= 0xDBFF
+
+
+def is_low(unit: int) -> bool:
+    return 0xDC00 <= unit <= 0xDFFF
+
+
+def step_by_units(units: list[int], fmt: str, index: int) -> dict:
+    """A step's answer from the text's units: forward, the unit at ``index`` and a low surrogate
+    after it before the end; back, the unit before ``index`` and a high surrogate before that at or
+    after the start. The index is never rounded to a pair's start."""
+    if fmt in FORWARD:
+        if not 0 <= index < len(units):
+            return OUT_OF_RANGE
+        high, low = units[index], units[index + 1] if index + 1 < len(units) else None
+        paired = is_high(high) and low is not None and is_low(low)
+        after = index + (2 if paired else 1)
+    else:
+        if not 0 < index <= len(units):
+            return OUT_OF_RANGE
+        low, high = units[index - 1], units[index - 2] if index >= 2 else None
+        paired = is_low(low) and high is not None and is_high(high)
+        after = index - (2 if paired else 1)
+    if fmt in (CODE_POINT_AT, CODE_POINT_BEFORE):
+        single = high if fmt == CODE_POINT_AT else low
+        return {"accepted": 0x10000 + ((high - 0xD800) << 10) + low - 0xDC00 if paired else single}
+    return {"accepted": after}
+
+
+HEX = "0123456789ABCDEF"
+
+
+def name_by_digits(c: int) -> dict:
+    if not 0 <= c <= 0x10FFFF:
+        return OUT_OF_RANGE
+    digits = ""
+    while c or len(digits) < 4:
+        digits, c = HEX[c & 0xF] + digits, c >> 4
+    return {"accepted": "U+" + digits}
 
 
 # The second means: Python's codecs and Unicode data.
@@ -243,6 +322,36 @@ def quote_by_category(text: str) -> str:
         return ch
 
     return '"' + "".join(map(escaped, text[:BOUND])) + ("..." if text[BOUND:] else "") + '"'
+
+
+def escape_by_quotation(text: str) -> str:
+    """The escape of a text as the quotations of each forty of its code points, unquoted."""
+    return "".join(quote_by_category(text[i : i + BOUND])[1:-1] for i in range(0, len(text), BOUND))
+
+
+def step_by_codecs(text: str, fmt: str, index: int) -> dict:
+    """A step's answer by Python's UTF-16 codec: the units from ``index``, or before it, decoded."""
+    data = text.encode("utf-16-le", "surrogatepass")
+    if fmt in FORWARD:
+        if index < 0 or not data[2 * index :]:
+            return OUT_OF_RANGE
+        ch = data[2 * index : 2 * index + 4].decode("utf-16-le", "surrogatepass")[0]
+    else:
+        if index < 0 or not data[: 2 * index] or 2 * index > len(data):
+            return OUT_OF_RANGE
+        ch = data[max(0, 2 * index - 4) : 2 * index].decode("utf-16-le", "surrogatepass")[-1]
+    size = len(ch.encode("utf-16-le", "surrogatepass")) // 2
+    if fmt in (CODE_POINT_AT, CODE_POINT_BEFORE):
+        return {"accepted": ord(ch)}
+    return {"accepted": index + size if fmt == NEXT_INDEX else index - size}
+
+
+def name_by_python(c: int) -> dict:
+    try:
+        ch = chr(c)
+    except (ValueError, OverflowError):
+        return OUT_OF_RANGE
+    return {"accepted": f"U+{ord(ch):04X}"}
 
 
 def first_unencodable(text: str) -> int | None:
@@ -342,6 +451,10 @@ class Writer:
                 pieces = [ord(c) for c in d.replaced]
                 first = quote_by_table(pieces)
                 answer = {"accepted": agree(data.hex(" "), first, quote_by_category(d.replaced))}
+            elif fmt == "escape":
+                pieces = [ord(c) for c in d.replaced]
+                second = escape_by_quotation(d.replaced)
+                answer = {"accepted": agree(data.hex(" "), escape_by_table(pieces), second)}
             else:
                 raise ValueError(fmt)
             self.add(cases, group, fmt, subject, answer)
@@ -368,6 +481,8 @@ class Writer:
                 n = {} if at is None else {"index": at}
             elif fmt == "quotation":
                 n = agree(fmt, quote_by_table(cps), quote_by_category(s))
+            elif fmt == "escape":
+                n = agree(fmt, escape_by_table(cps), escape_by_quotation(s))
             else:
                 raise ValueError(fmt)
             self.add(cases, group, fmt, subject, {"accepted": n})
@@ -439,6 +554,34 @@ class Writer:
                 if which == "out" or inside == (which == "inside"):
                     self.add(cases, group, fmt, subject, answer, {"index": index})
 
+    def name(self, cases: list[dict], group: str, code_point: int) -> None:
+        """The case of a code point's name, which reads no text: its input is the empty text."""
+        answer = agree(f"{CODE_POINT_NAME} of {code_point}", name_by_digits(code_point),
+                       name_by_python(code_point))  # fmt: skip
+        self.add(cases, group, CODE_POINT_NAME, {"input": ""}, answer, {"code_point": code_point})
+
+    def steps(self, cases: list[dict], group: str, value, which: str) -> None:
+        """The cases of each step asked of a text at each index ``which`` names: ``at`` every index
+        the step reads from that is no pair's middle, ``inside`` each pair's middle, and ``out``
+        each index the step refuses of -1, 0, the end, the end plus 1 and the extremes of a 32-bit
+        index."""
+        cps = lc.code_points(value)
+        units = utf16_units(cps)
+        s, subject = "".join(map(chr, cps)), {"input": lc.text(cps)}
+        n = len(units)
+        middles = {i for i in range(1, n) if is_high(units[i - 1]) and is_low(units[i])}
+        for fmt in STEPS:
+            if which == "out":
+                chosen = [i for i in sorted({*EXTREMES_32, -1, 0, n, n + 1})
+                          if "refused" in step_by_units(units, fmt, i)]  # fmt: skip
+            else:
+                chosen = range(n) if fmt in FORWARD else range(1, n + 1)
+            for index in chosen:
+                answer = agree(f"{fmt} of {subject} at {index}", step_by_units(units, fmt, index),
+                               step_by_codecs(s, fmt, index))  # fmt: skip
+                if which == "out" or (index in middles) == (which == "inside"):
+                    self.add(cases, group, fmt, subject, answer, {"index": index})
+
 
 def families() -> tuple[list[lc.Family], list[lc.Family]]:
     w = Writer()
@@ -463,6 +606,12 @@ def families() -> tuple[list[lc.Family], list[lc.Family]]:
     out_of_range_indexes(w)
     choice_inside_character(w)
     sampled_indexes(w)
+    code_point_names(w)
+    steps(w)
+    out_of_range_steps(w)
+    choice_step_inside_pair(w)
+    sampled_steps(w)
+    choice_escape(w)
     return w.families, []
 
 
@@ -758,6 +907,47 @@ def edges_of_escaped() -> list[int]:
     return sorted(e for e in edges if 0 <= e <= 0x10FFFF)
 
 
+# The quotation's texts and octets, which the escape reads too.
+RESERVED_POINTS = [0x2065, *range(0xFFF0, 0xFFF9), 0xE0000, 0xE0002, 0xE001F, 0xE0080, 0xE00FF,
+                   0xE0100, 0xE01EF, 0xE01F0, 0xE0FFE, 0xE0FFF]  # fmt: skip
+# Written as themselves: no-break and ideographic spaces, two fillers that are not default
+# ignorable (Devanagari gap, Po; Khitan small script, Mn), U+FFFD, noncharacters, a private-use
+# character, the last code point, a combining accent, a grin and an apostrophe.
+AS_ITSELF = [0xA0, 0x3000, 0xA8F9, 0x16FE4, 0xFFFD, 0xFFFE, 0xFFFF, 0xE000, 0x10FFFF, 0x301,
+             0x1F600, 0x27]  # fmt: skip
+MIXED = "\u0007\u0085\u200b\U000e0001\u2028\u2029\u115f\u3164\uffa0\u034f\ufe0f\u00e9"
+ESCAPE_TEXTS = ["", "a", '"', "\\", "\"\\'", "a\nb", "tab\there", MIXED,
+                [0x7, 0xD800, 0x61, 0xDC00], "\u202eevil\u202c", "\u2066x\u2069", "a\u200db",
+                "\ufeffbom", "\U000e0041\U000e007f", "\U0001d173x\U0001d17a",
+                "\U000110bd\U000110cd", "\U00013430", "\U0001bca0"]  # fmt: skip
+BOUND_QUOTED = ["a" * 39, "a" * 40, "a" * 41, "a" * 39 + GRIN, "a" * 39 + GRIN + "b",
+                "a" * 40 + GRIN, "a" * 39 + "\n", "a" * 39 + "\n" + "b", "a" * 40 + "\n",
+                [0x61] * 39 + [0xD800], [0x61] * 39 + [0xD800, 0x62], [0x61] * 40 + [0xDC00],
+                GRIN * 40, GRIN * 41, "\x00" * 40, "\x00" * 41, "\u20ac" * 45,
+                "\u0007" + "a" * 1000, "\U000e0001" * 41]  # fmt: skip
+QUOTED_OCTETS = ["ff", "61 62 ff 63", "ed a0 80 21", "e2 82 41", "c0 af", "f4 90 80 80",
+                 "80 80", "e2 82", "f0 9f 98", "ed a0 bd ed b8 80", "fe ff", "c2", "41 e2 82 ac c3",
+                 "e2 80 8b", "e2 80 ae", "ef bb bf", "22 5c", "0a 0d 09"]  # fmt: skip
+BOUND_OCTETS_QUOTED = [b"\xff" * 39, b"\xff" * 40, b"\xff" * 41, b"a" * 39 + b"\xe2\x82",
+                       b"a" * 39 + b"\xe2\x82A", b"a" * 39 + b"\xe2\x82\xff",
+                       (GRIN * 40).encode() + b"\xff", (GRIN * 41).encode(), b"\xed\xa0\x80" * 14,
+                       b"\xf0\x9f\x98" * 40 + b"\xff", b"\xf0\x9f\x98" * 41]  # fmt: skip
+QUOTED_POOL = [0x22, 0x5C, 0x0A, 0x7F, 0x85, 0xAD, 0x200B, 0x2028, 0x202E, 0x2065, 0xFEFF,
+               0xFFF9, 0xE0001, 0xE0100, 0xD800, 0xDC00, 0x61, 0x7A, 0xE9, 0x20AC, 0x1F600,
+               0x3164]  # fmt: skip
+
+
+def quoted_sample(rng: random.Random, longest: int) -> list[int]:
+    """Code points drawn from the pool, no high surrogate directly before a low one."""
+    cps: list[int] = []
+    for _ in range(rng.randrange(longest)):
+        c = rng.choice(QUOTED_POOL)
+        if cps and 0xD800 <= cps[-1] <= 0xDBFF and 0xDC00 <= c <= 0xDFFF:
+            c = 0x61
+        cps.append(c)
+    return cps
+
+
 def choice_quotation(w: Writer) -> None:
     cases = w.family(
         "choice-quotation",
@@ -767,46 +957,21 @@ def choice_quotation(w: Writer) -> None:
     )
     for c in edges_of_escaped():
         w.text(cases, "edges", [c], ("quotation",))
-    for c in [0x2065, *range(0xFFF0, 0xFFF9), 0xE0000, 0xE0002, 0xE001F, 0xE0080, 0xE00FF,
-              0xE0100, 0xE01EF, 0xE01F0, 0xE0FFE, 0xE0FFF]:  # fmt: skip
+    for c in RESERVED_POINTS:
         w.text(cases, "reserved", [c], ("quotation",))
-    # Written as themselves: no-break and ideographic spaces, two fillers that are not default
-    # ignorable (Devanagari gap, Po; Khitan small script, Mn), U+FFFD, noncharacters, a private-use character, the last code point, a
-    # combining accent, a grin and an apostrophe.
-    for c in [0xA0, 0x3000, 0xA8F9, 0x16FE4, 0xFFFD, 0xFFFE, 0xFFFF, 0xE000, 0x10FFFF, 0x301,
-              0x1F600, 0x27]:  # fmt: skip
+    for c in AS_ITSELF:
         w.text(cases, "as-itself", [c], ("quotation",))
-    mixed = "\u0007\u0085\u200b\U000e0001\u2028\u2029\u115f\u3164\uffa0\u034f\ufe0f\u00e9"
-    for text in ["", "a", '"', "\\", "\"\\'", "a\nb", "tab\there", mixed, [0x7, 0xD800, 0x61, 0xDC00],
-                 "\u202eevil\u202c", "\u2066x\u2069", "a\u200db", "\ufeffbom", "\U000e0041\U000e007f",
-                 "\U0001d173x\U0001d17a", "\U000110bd\U000110cd", "\U00013430", "\U0001bca0"]:  # fmt: skip
+    for text in ESCAPE_TEXTS:
         w.text(cases, "escapes", text, ("quotation",))
-    for text in ["a" * 39, "a" * 40, "a" * 41, "a" * 39 + GRIN, "a" * 39 + GRIN + "b",
-                 "a" * 40 + GRIN, "a" * 39 + "\n", "a" * 39 + "\n" + "b", "a" * 40 + "\n",
-                 [0x61] * 39 + [0xD800], [0x61] * 39 + [0xD800, 0x62], [0x61] * 40 + [0xDC00],
-                 GRIN * 40, GRIN * 41, "\x00" * 40, "\x00" * 41, "\u20ac" * 45,
-                 "\u0007" + "a" * 1000, "\U000e0001" * 41]:  # fmt: skip
+    for text in BOUND_QUOTED:
         w.text(cases, "bound", text, ("quotation",))
-    for hexed in ["ff", "61 62 ff 63", "ed a0 80 21", "e2 82 41", "c0 af", "f4 90 80 80",
-                  "80 80", "e2 82", "f0 9f 98", "ed a0 bd ed b8 80", "fe ff", "c2", "41 e2 82 ac c3",
-                  "e2 80 8b", "e2 80 ae", "ef bb bf", "22 5c", "0a 0d 09"]:  # fmt: skip
+    for hexed in QUOTED_OCTETS:
         w.octets(cases, "octets", bytes.fromhex(hexed), ("quotation",))
-    for data in [b"\xff" * 39, b"\xff" * 40, b"\xff" * 41, b"a" * 39 + b"\xe2\x82",
-                 b"a" * 39 + b"\xe2\x82A", b"a" * 39 + b"\xe2\x82\xff", (GRIN * 40).encode() + b"\xff",
-                 (GRIN * 41).encode(), b"\xed\xa0\x80" * 14, b"\xf0\x9f\x98" * 40 + b"\xff",
-                 b"\xf0\x9f\x98" * 41]:  # fmt: skip
+    for data in BOUND_OCTETS_QUOTED:
         w.octets(cases, "octets-bound", data, ("quotation",))
     rng = random.Random(0x40)
-    pool = [0x22, 0x5C, 0x0A, 0x7F, 0x85, 0xAD, 0x200B, 0x2028, 0x202E, 0x2065, 0xFEFF, 0xFFF9,
-            0xE0001, 0xE0100, 0xD800, 0xDC00, 0x61, 0x7A, 0xE9, 0x20AC, 0x1F600, 0x3164]  # fmt: skip
     for _ in range(60):
-        cps: list[int] = []
-        for _ in range(rng.randrange(60)):
-            c = rng.choice(pool)
-            if cps and 0xD800 <= cps[-1] <= 0xDBFF and 0xDC00 <= c <= 0xDFFF:
-                c = 0x61
-            cps.append(c)
-        w.text(cases, "sampled", cps, ("quotation",))
+        w.text(cases, "sampled", quoted_sample(rng, 60), ("quotation",))
     for _ in range(40):
         w.octets(cases, "sampled-octets", random_octets(rng), ("quotation",))
 
@@ -1026,6 +1191,113 @@ def sampled_indexes(w: Writer) -> None:
         w.indexes(cases, "texts", text, formats, "at")
     for data in octets:
         w.indexes(cases, "octets", data, OCTET_INDEXES, "at")
+
+
+# The families of code points: a name, and stepping by one
+
+NAMED = [0x0, 0x41, 0x7F, 0x80, 0xFF, 0x100, 0x7FF, 0x800, 0xABC, 0xFFF, 0x1000, 0xABCD, 0xD7FF,
+         0xD800, 0xDBFF, 0xDC00, 0xDFFF, 0xE000, 0xFFFD, 0xFFFF, 0x10000, 0x1F600, 0xABCDE,
+         0xFFFFF, 0x100000, 0x10FFFF, -1, -2, 0x110000, 0x110001, 0x1000000, -(2**31),
+         2**31 - 1]  # fmt: skip
+
+
+def code_point_names(w: Writer) -> None:
+    cases = w.family(
+        "code-point-names",
+        "A code point written as U+ and at least four upper-case hexadecimal digits: the least,"
+        " each edge of a width, the surrogates and the greatest, and below 0, past U+10FFFF and at"
+        " the extremes of a 32-bit integer, refused.",
+    )
+    for c in NAMED:
+        w.name(cases, "code-points" if 0 <= c <= 0x10FFFF else "out-of-range", c)
+
+
+# Lone halves at the start, in the middle and at the end, beside pairs and each other.
+STEP_LONE = [*INDEX_LONE, [0xD800, 0x61], [0xDC00, 0x61], [0x61, 0xDC00, 0x62], [0x61, 0xDC00],
+             [0x61, 0xD800], [0xDBFF, 0x10FFFF], [0x10FFFF, 0xDFFF],
+             [0xDC00, 0x1F600, 0xD800]]  # fmt: skip
+
+
+def step_subjects() -> list[tuple[str, object]]:
+    return [*INDEX_TEXTS.items(), *((f"lone-{i + 1}", t) for i, t in enumerate(STEP_LONE))]
+
+
+def steps(w: Writer) -> None:
+    cases = w.family(
+        "steps",
+        "The code point at and before each UTF-16 index of a text, and the index after and before"
+        " it, at every index but a pair's middle: ASCII, characters of each width, pairs first,"
+        " between and last, and lone surrogates of each half at each place.",
+    )
+    for name, text in step_subjects():
+        w.steps(cases, name, text, "at")
+
+
+def out_of_range_steps(w: Writer) -> None:
+    cases = w.family(
+        "out-of-range-steps",
+        "Each step at an index it refuses, of -1, 0, the end, one past it and the extremes of a"
+        " 32-bit index: of the empty text, of texts of each width and of lone surrogates.",
+    )
+    for name in ("empty", "ascii", "grin", "mixed", "first", "last"):
+        w.steps(cases, name, INDEX_TEXTS[name], "out")
+    for name, text in {"high": [0xD800], "low": [0xDC00], "halves": [0xDC00, 0xD800]}.items():
+        w.steps(cases, f"lone-{name}", text, "out")
+
+
+def step_samples() -> list[list[int]]:
+    rng = random.Random(0x10FFFF)
+    return [random_text(rng) for _ in range(30)]
+
+
+def choice_step_inside_pair(w: Writer) -> None:
+    cases = w.family(
+        "choice-step-inside-pair",
+        "Each step at the index between a surrogate pair's halves, which reads the half it meets as"
+        " itself and is not rounded to the pair's start, of the texts the step families read.",
+    )
+    for name, text in step_subjects():
+        w.steps(cases, name, text, "inside")
+    for text in step_samples():
+        w.steps(cases, "sampled", text, "inside")
+
+
+def sampled_steps(w: Writer) -> None:
+    cases = w.family(
+        "sampled-steps",
+        "Texts drawn at random from a fixed seed, lone surrogates and pairs among them, each"
+        " stepped at every index but a pair's middle.",
+    )
+    for text in step_samples():
+        w.steps(cases, "texts", text, "at")
+
+
+def choice_escape(w: Writer) -> None:
+    cases = w.family(
+        "choice-escape",
+        "Escapes of texts and of octets, as a quotation writes them with no quotes and no bound:"
+        " each escaped range at its edges and either side, the reserved ranges, code points written"
+        " as themselves, texts past forty code points, and octets that are no UTF-8.",
+    )
+    for c in edges_of_escaped():
+        w.text(cases, "edges", [c], ("escape",))
+    for c in RESERVED_POINTS:
+        w.text(cases, "reserved", [c], ("escape",))
+    for c in AS_ITSELF:
+        w.text(cases, "as-itself", [c], ("escape",))
+    for text in ESCAPE_TEXTS:
+        w.text(cases, "escapes", text, ("escape",))
+    for text in [*BOUND_QUOTED, "a" * 81, "\x00" * 100, [0xDC00] * 45, ("\u202e" + GRIN) * 30]:
+        w.text(cases, "long", text, ("escape",))
+    for hexed in QUOTED_OCTETS:
+        w.octets(cases, "octets", bytes.fromhex(hexed), ("escape",))
+    for data in BOUND_OCTETS_QUOTED:
+        w.octets(cases, "octets-long", data, ("escape",))
+    rng = random.Random(0x5C)
+    for _ in range(40):
+        w.text(cases, "sampled", quoted_sample(rng, 100), ("escape",))
+    for _ in range(30):
+        w.octets(cases, "sampled-octets", random_octets(rng), ("escape",))
 
 
 def main() -> None:
