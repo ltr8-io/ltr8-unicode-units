@@ -538,6 +538,10 @@ part.
   answer as the case states it. A pair is judged within the range: a high surrogate whose low half
   is at the range's end or past it, and a low surrogate whose high half is before the range's
   start, are each answered as themselves, so a case answers alike read whole and as a range.
+  A range form takes only the end a step reads toward, `to` for `code-point-at` and
+  `next-code-point-index` and `from` for the other two, so an index below 0 or past the case's
+  text is still inside the larger text a range is cut from, and is no refusal there: a reader asks
+  a range read only of a case whose `index` is from 0 to the text's end, and asks the rest whole.
 
 ## The reasons
 
