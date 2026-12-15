@@ -56,14 +56,14 @@ functions whose names carry the unit, from one entry point.
 
 ## Quoting
 
-| Question                                                                    | Format            | Java                                               | TypeScript                                     |
-| --------------------------------------------------------------------------- | ----------------- | -------------------------------------------------- | ---------------------------------------------- |
-| The quotation of a text                                                     | `quotation`       | `Quote.of(CharSequence)` → `String`                | `quote(string)`                                |
-| The quotation of UTF-8 octets                                               | `quotation`       | `Quote.of(byte[] \| ByteBuffer)` → `String`        | `quote(Uint8Array)`                            |
-| The escapes a quotation writes of a text, with no quotes and no bound       | `escape`          | `Quote.escape(CharSequence)` → `String`            | to come: `escape(string)`                      |
-| The escapes a quotation writes of UTF-8 octets, with no quotes and no bound | `escape`          | `Quote.escape(byte[] \| ByteBuffer)` → `String`    | to come: `escape(Uint8Array)`                  |
-| A code point's name, `U+` and at least four upper-case hexadecimal digits   | `code-point-name` | `CodePoints.name(int codePoint)` → `String`        | to come: `codePointName(codePoint)` → `string` |
-| A value that is no code point, refused                                      | `code-point-name` | `IllegalArgumentException`, read as `OUT_OF_RANGE` | to come: `RangeError`, read as `OUT_OF_RANGE`  |
+| Question                                                                    | Format            | Java                                               | TypeScript                            |
+| --------------------------------------------------------------------------- | ----------------- | -------------------------------------------------- | ------------------------------------- |
+| The quotation of a text                                                     | `quotation`       | `Quote.of(CharSequence)` → `String`                | `quote(string)`                       |
+| The quotation of UTF-8 octets                                               | `quotation`       | `Quote.of(byte[] \| ByteBuffer)` → `String`        | `quote(Uint8Array)`                   |
+| The escapes a quotation writes of a text, with no quotes and no bound       | `escape`          | `Quote.escape(CharSequence)` → `String`            | `escape(string)`                      |
+| The escapes a quotation writes of UTF-8 octets, with no quotes and no bound | `escape`          | `Quote.escape(byte[] \| ByteBuffer)` → `String`    | `escape(Uint8Array)`                  |
+| A code point's name, `U+` and at least four upper-case hexadecimal digits   | `code-point-name` | `CodePoints.name(int codePoint)` → `String`        | `codePointName(codePoint)` → `string` |
+| A value that is no code point, refused                                      | `code-point-name` | `IllegalArgumentException`, read as `OUT_OF_RANGE` | `RangeError`, read as `OUT_OF_RANGE`  |
 
 ## Indexes
 
@@ -82,14 +82,14 @@ to `OUT_OF_RANGE`.
 
 ## Stepping
 
-| Question                                                          | Format                      | Java                                                                    | TypeScript                                                                |
-| ----------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| The code point at a UTF-16 index                                  | `code-point-at`             | `CodePoints.at(CharSequence text, int index[, int to])` → `int`         | to come: `codePointAt(text: string, index[, to])` → `number`              |
-| The code point that ends just before a UTF-16 index               | `code-point-before`         | `CodePoints.before(CharSequence text, [int from,] int index)` → `int`   | to come: `codePointBefore(text: string, index[, from])` → `number`        |
-| The UTF-16 index just after the code point at an index            | `next-code-point-index`     | `CodePoints.next(CharSequence text, int index[, int to])` → `int`       | to come: `nextCodePointIndex(text: string, index[, to])` → `number`       |
-| The UTF-16 index of the code point that ends just before an index | `previous-code-point-index` | `CodePoints.previous(CharSequence text, [int from,] int index)` → `int` | to come: `previousCodePointIndex(text: string, index[, from])` → `number` |
-| An index a step cannot read from, refused                         | each step                   | `IndexOutOfBoundsException`, read as `OUT_OF_RANGE`                     | to come: `RangeError`, read as `OUT_OF_RANGE`                             |
-| An index between a pair's halves                                  | each step                   | reads the half it meets as itself, with no exception                    | reads the half it meets as itself, with no error                          |
+| Question                                                          | Format                      | Java                                                                    | TypeScript                                                       |
+| ----------------------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| The code point at a UTF-16 index                                  | `code-point-at`             | `CodePoints.at(CharSequence text, int index[, int to])` → `int`         | `codePointAt(text: string, index[, to])` → `number`              |
+| The code point that ends just before a UTF-16 index               | `code-point-before`         | `CodePoints.before(CharSequence text, [int from,] int index)` → `int`   | `codePointBefore(text: string, index[, from])` → `number`        |
+| The UTF-16 index just after the code point at an index            | `next-code-point-index`     | `CodePoints.next(CharSequence text, int index[, int to])` → `int`       | `nextCodePointIndex(text: string, index[, to])` → `number`       |
+| The UTF-16 index of the code point that ends just before an index | `previous-code-point-index` | `CodePoints.previous(CharSequence text, [int from,] int index)` → `int` | `previousCodePointIndex(text: string, index[, from])` → `number` |
+| An index a step cannot read from, refused                         | each step                   | `IndexOutOfBoundsException`, read as `OUT_OF_RANGE`                     | `RangeError`, read as `OUT_OF_RANGE`                             |
+| An index between a pair's halves                                  | each step                   | reads the half it meets as itself, with no exception                    | reads the half it meets as itself, with no error                 |
 
 A step's range is on the side it reads toward: `to` for `at` and `next`, `from` for `before` and
 `previous`, and a pair is judged within it. Over a whole text the JDK's `Character.codePointAt`,
