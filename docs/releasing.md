@@ -27,24 +27,26 @@ here, and so is how the five differ.
 ## Versions, and where each port stands
 
 All five ports have released 1.0.0, each by the owner's word for that port. The first project
-version is therefore released in every port. What each port holds, read from its repository:
+version is therefore released in every port. The Go and the Rust have since released the patch
+1.0.1, on 2026-12-16 (#31, #30). What each port holds, read from its repository:
 
-| Port       | Released | Tag `v1.0.0`, at | On `main` now                                    |
-| ---------- | -------- | ---------------- | ------------------------------------------------ |
-| Java       | 1.0.0    | `8c3c953`        | `1.0.1-SNAPSHOT`, the next development version   |
-| TypeScript | 1.0.0    | `d75ffea`        | `1.0.0`                                          |
-| Python     | 1.0.0    | `c6f7e1b`        | `1.0.0`; the next development version, 1.0.1.dev0, is an open pull request (#6) |
-| Go         | 1.0.0    | `7cf9385`        | none: a module's version is its tag              |
-| Rust       | 1.0.0    | `1a067d5`        | `1.0.0`                                          |
+| Port       | Latest | Its tag, at         | On `main` now                                  |
+| ---------- | ------ | ------------------- | ---------------------------------------------- |
+| Java       | 1.0.0  | `v1.0.0`, `8c3c953` | `1.0.1-SNAPSHOT`, the next development version |
+| TypeScript | 1.0.0  | `v1.0.0`, `d75ffea` | `1.0.1-rc.0`, the next prerelease              |
+| Python     | 1.0.0  | `v1.0.0`, `c6f7e1b` | `1.0.1.dev0`, the next development version     |
+| Go         | 1.0.1  | `v1.0.1`, `04c9fdc` | none: a module's version is its tag            |
+| Rust       | 1.0.1  | `v1.0.1`, `65b3f66` | `1.0.1`                                        |
+
+The Java's 1.0.1, which removes Java serialization, waits on main for the owner's word.
 
 The Java is on Maven Central, the TypeScript on npm, the Python on PyPI and the Rust on crates.io,
-by the owner's report; this repository asks no registry. The Rust's first version was published by
-the owner by hand. A later version of a port is the owner's word for that version of that port,
+by the owner's report; this repository asks no registry. The Rust's 1.0.0 and 1.0.1 were published
+by the owner by hand. A later version of a port is the owner's word for that version of that port,
 and sets nothing before it.
 
 Still to come:
 
-- The Python's main moves to the next development version when the owner approves its pull request.
 - The Rust's next version comes through a trusted publisher and a `release.yml`, neither of which
   is made yet.
 - The Go's CI sets `GOPRIVATE`, which is taken out now that the first tag is made.
