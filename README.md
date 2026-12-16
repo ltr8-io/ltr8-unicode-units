@@ -66,7 +66,7 @@ The conformance suite at `MAJOR.MINOR` is this repository at the tag `vMAJOR.MIN
 moves no tag here.
 
 The first project version is 1.0.0, and every port has released it. This repository is tagged
-`v1.0.0` on the owner's word.
+`v1.0.0` at `ed0605f`, the commit every port pins.
 
 ## Conformance
 

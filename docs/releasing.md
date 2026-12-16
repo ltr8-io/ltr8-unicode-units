@@ -50,7 +50,11 @@ Still to come:
 - The Rust's next version comes through a trusted publisher and a `release.yml`, neither of which
   is made yet.
 - The Go's CI sets `GOPRIVATE`, which is taken out now that the first tag is made.
-- This repository's tag `v1.0.0` and the milestone's closing (After, below).
+- The milestone's closing (After, below).
+
+This repository is tagged `v1.0.0` at `ed0605f`, on the owner's word of 2026-12-16: the commit
+every port pins and released 1.0.0 against. The cases have not changed since; the contract's
+wording and the shared tools have.
 
 ## The rules every port keeps
 
