@@ -154,8 +154,8 @@ its message or its cause.
 
 - `all ports` stands in place of the per-port labels. It means every port in the README's table
   when the fix is released, a port added meanwhile included.
-- There is a milestone for each project version, `X.Y.Z`. The milestone `1.0.0` is not yet made,
-  and is made for the release.
+- There is a milestone for each project version, named `MAJOR.MINOR.0`. The milestone `1.0.0` is not
+  yet made, and is made for the release.
 - An issue of code that names ports is closed when its fix is released in every port it names,
   not when a pull request merges: a consumer has the fix only once it is published. A port's
   commits and pull request name the issue as `Refs ltr8-io/ltr8-unicode-units#N`, never with a
@@ -183,11 +183,11 @@ its message or its cause.
    assessment). A finding goes back to the writer.
 6. The manager merges each pull request whose assessment is clean and whose CI is green for its
    head commit, as a merge commit. Each reader is run again on the merged `main` branches.
-7. The release of the project version in every port, each by that port's own Releasing section,
-   on the owner's word for that version of that port. A port with nothing to change releases it
-   too. `docs/releasing.md` is the rule.
+7. The release of a minor or major version in every port, each by that port's own Releasing section,
+   on the owner's word for that version of that port. A port with nothing to change releases it too.
+   A patch is released in its port alone. `docs/releasing.md` is the rule.
 8. `README.md`'s table names the version each port has released, and this repository is tagged
-   `vX.Y.Z`.
+   `vMAJOR.MINOR.0`, for a minor or major version.
 9. Each issue the release settles is closed, and the branches merged for it are deleted. An issue
    of documentation or configuration does not come this far: it is closed when its last pull
    request is merged, and its branches are deleted then.
@@ -223,15 +223,25 @@ before it is believed: `gh pr checks` can answer with an earlier commit's run. T
 
 ## Versions
 
-- There is one project version, `X.Y.Z`. The same version means the same answers in every port,
-  but for the differences `docs/differences.md` lists, and every reader passing the cases at the
-  commit released.
-- The conformance suite at project version `X.Y.Z` is this repository at the tag `vX.Y.Z`.
-- A release is cut across all ports together. A port with nothing to change still releases that
-  number, and a fix that touches one port alone still moves the project's version.
+- The ports agree on `MAJOR.MINOR`, and the patch is each port's own, by the owner's ruling of
+  2026-12-16. Every port at `1.0.x` has the same surface and gives the answers of the conformance
+  suite at `1.0`, but for the differences `docs/differences.md` lists, and every reader passing the
+  cases at the commit released. The project version is that `MAJOR.MINOR`.
+- A minor version, or a major one, changes what a caller sees: a feature, a member of a closed set,
+  or an answer the suite asks for. It is released in every port together, and a port with nothing to
+  change still releases the number.
+- A patch is one port's: a fix to a defect against the suite, to the cost or to the build, or
+  packaging its language alone needs that breaks no dependent, such as a Cargo feature that is on by
+  default. It changes nothing of the surface and no answer the suite asks for. It is released in
+  that port alone and moves no other port's number.
+- A Go port is tagged with a minor or major version only when every port is ready, and with a patch
+  when it is ready itself.
+- The conformance suite at `MAJOR.MINOR` is this repository at the tag `vMAJOR.MINOR.0`. The hub's
+  patch stays 0, and a patch moves no hub tag.
 - A prerelease is a port's own and carries no claim of alignment. Its spelling differs by
   ecosystem: `-SNAPSHOT` in Maven, `1.0.0-rc.0` on npm, `1.0.0rc1` and `1.0.0.dev0` on PyPI.
-- A new port joins at the current project version, once its reader passes the suite.
+- A new port joins at the current `MAJOR.MINOR`, with a patch of its own: normally 0, and higher
+  where its registry already holds that number. It does so once its reader passes the suite.
 - Where things stand is `README.md`'s table: the first project version is 1.0.0, released by every
   port. This repository is tagged `v1.0.0` on the owner's word. A later version is set in a port
   only when the owner says so.

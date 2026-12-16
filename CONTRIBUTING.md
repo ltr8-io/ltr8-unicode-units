@@ -17,8 +17,8 @@ Pull requests are not accepted from outside the project, in this repository or i
 one opened will be closed without review.
 
 The reason is that the ports must answer alike. A change is made by the project across every port
-at once, from an issue here, and released in every port at the same version. A pull request to one
-port cannot do that: it changes one language and leaves the others behind. An issue lets the
+at once, from an issue here, and released in every port. A pull request to one port
+cannot do that: it changes one language and leaves the others behind. An issue lets the
 project make the same change everywhere. GitHub's setting that lets only collaborators open pull
 requests enforces this rule.
 

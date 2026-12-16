@@ -95,4 +95,4 @@ no adapter for it.
    anywhere, approved by the owner. A Go module has no candidate: its tag is as public and as
    lasting as a release's.
 3. The release that aligns it, on the owner's word. No version is set until the owner sets one, and
-   the five ports release this library at one version.
+   the five ports release this library at one `MAJOR.MINOR`, each with a patch of its own.
