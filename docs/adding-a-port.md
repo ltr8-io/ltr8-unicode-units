@@ -80,7 +80,8 @@ all that its author needs.
   - **the host's path and the scan both asked**, where a port has a fallback: every case through
     each, as [`surface.md`](surface.md), The host's own, says;
   - **allocation, where the language measures it**: what each call allocates beyond the value it
-    answers, asserted equal to the figure the port's README states.
+    answers, held to the figure the port's README states as a ceiling: the test fails only when a
+    call allocates more, never less, and a call that allocates nothing is held to exactly zero.
 
 A port is one of the ports when its reader passes every case it is asked, and every difference is
 an entry of `differences.md`. The comparison of ports that
