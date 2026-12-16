@@ -36,8 +36,8 @@ purpose.
 | Java       | [ltr8-unicode-units-java](https://github.com/ltr8-io/ltr8-unicode-units-java)             | `io.ltr8:ltr8-unicode-units`          | 1.0.0    | Java 21         |
 | TypeScript | [ltr8-unicode-units-typescript](https://github.com/ltr8-io/ltr8-unicode-units-typescript) | `@ltr8/unicode-units`                 | 1.0.0    | Node 24         |
 | Python     | [ltr8-unicode-units-python](https://github.com/ltr8-io/ltr8-unicode-units-python)         | `ltr8-unicode-units`                  | 1.0.0    | Python 3.11     |
-| Go         | [ltr8-unicode-units-go](https://github.com/ltr8-io/ltr8-unicode-units-go)                 | `ltr8.io/unicode-units`               | 1.0.0    | Go 1.26         |
-| Rust       | [ltr8-unicode-units-rust](https://github.com/ltr8-io/ltr8-unicode-units-rust)             | `ltr8-unicode-units`                  | 1.0.0    | Rust 1.85       |
+| Go         | [ltr8-unicode-units-go](https://github.com/ltr8-io/ltr8-unicode-units-go)                 | `ltr8.io/unicode-units`               | 1.0.1    | Go 1.26         |
+| Rust       | [ltr8-unicode-units-rust](https://github.com/ltr8-io/ltr8-unicode-units-rust)             | `ltr8-unicode-units`                  | 1.0.1    | Rust 1.85       |
 
 This table is the record of what is released, and is changed with each release. Each port's
 README says how to install and use it.
