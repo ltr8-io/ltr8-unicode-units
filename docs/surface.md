@@ -25,8 +25,9 @@ unless its row names a `&[u8]`, the two UTF-16 indexes take a `&str`, and a rang
 own slice, so no question has a range form. The two code-point
 bounds have a form of a `&str` and a form of octets, as Go's have two names, since Rust has no
 overloading and a `&str` is counted faster than octets that may be ill-formed. The crate is
-`no_std` with `alloc`, and exports 17 items: these functions, `Utf8Error`, `Utf8Reason` and
-`OutOfRange`. Where the Rust's cell names the
+`no_std`, and exports 17 items: these functions, `Utf8Error`, `Utf8Reason` and `OutOfRange`.
+`quote`, `escape` and `code_point_name` are behind the Cargo feature `alloc`, on by default, and
+the other 14 need no allocator. Where the Rust's cell names the
 host's expression, the port exports nothing for the row ([The host's own](#the-hosts-own)); where it
 reads "none", the row is a capability that the port declares it lacks
 ([`differences.md`](differences.md)). In Python each question has one function, and a range is its
