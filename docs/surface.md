@@ -6,7 +6,7 @@ format of [`../conformance/cases/README.md`](../conformance/cases/README.md) tha
 the question and never for a class or a method, so that a port's names can change and the suite's
 cannot. A name a port adds or changes is added or changed here in the same change.
 
-The names are those of the five implementations that exist, none released, each in its port's
+The names are those of the five implementations, each released as 1.0.0, each in its port's
 repository: the Java's in `io.ltr8.unicode.units`, in ltr8-unicode-units-java, the TypeScript's in
 ltr8-unicode-units-typescript, the Rust's in the crate `ltr8-unicode-units`, in
 ltr8-unicode-units-rust, the Python's in the distribution `ltr8-unicode-units`, imported as
