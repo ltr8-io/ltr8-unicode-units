@@ -49,7 +49,6 @@ Still to come:
 
 - The Rust's next version comes through a trusted publisher and a `release.yml`, neither of which
   is made yet.
-- The Go's CI sets `GOPRIVATE`, which is taken out now that the first tag is made.
 - The milestone's closing (After, below).
 
 This repository is tagged `v1.0.0` at `ed0605f`, on the owner's word of 2026-12-16: the commit
@@ -146,7 +145,7 @@ port of the project is ready to release that version, and pushing it is the owne
 Go's `v1.0.0` is made. The module is `ltr8.io/unicode-units`, and https://ltr8.io/unicode-units/
 serves the `go-import` tag that points it at `ltr8-io/ltr8-unicode-units-go`. Until the first tag
 the port's CI set `GOPRIVATE` to `github.com/ltr8-io/*,ltr8.io/*`, so that nothing was asked of the
-proxy; it is taken out after the first release, and is still in the port's CI. The change before the
+proxy; it was taken out after the release, on 2026-12-17. The change before the
 tag gives the changelog's section its version and day, and takes from the README that nothing is
 released, with the `go get` line in its place. A tag is never moved or used again.
 
