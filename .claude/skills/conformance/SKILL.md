@@ -22,7 +22,7 @@ The suite itself, here:
 
 ```bash
 python3 conformance/tools/write_cases.py --check   # the families are what the writer writes
-python3 conformance/tools/check.py                 # the contract, the formats, the table
+python3 conformance/tools/check.py                 # the contract, the formats, the answers
 ruff check conformance/tools && ruff format --check conformance/tools
 ```
 
@@ -80,8 +80,9 @@ from a port. The suite then holds every port to it, once the port's pin moves to
 it.
 
 That the suite catches a wrong answer is shown by `ltr8cases.py plant --kind answer --out DIR`,
-which writes a copy with wrong answers that a reader must fail, and `--kind layout`, which writes a
-copy with breaches that `check.py --cases DIR` must report.
+which writes a copy with wrong answers that a reader must fail and `check.py --cases DIR` must
+report, since it works out every answer again, and `--kind layout`, which writes a copy with
+breaches that `check.py --cases DIR` must report.
 
 ## 5. A new reader or a comparison
 
