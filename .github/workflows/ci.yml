@@ -60,6 +60,16 @@ jobs:
           echo "$out"
           grep -qF 'bounds.json: not laid out as the contract lays a file out' <<<"$out"
 
+      - name: The checker works out planted wrong answers again
+        run: |
+          python conformance/tools/ltr8cases.py plant --kind answer --out "$RUNNER_TEMP/worked"
+          if out="$(python conformance/tools/check.py --cases "$RUNNER_TEMP/worked" 2>&1)"; then
+            echo "::error::check.py passed a suite with planted wrong answers"
+            exit 1
+          fi
+          echo "$out"
+          grep -qF 'case bounds.empty.code-points-more-than.1: worked out again' <<<"$out"
+
       - name: The writer reports planted wrong answers
         run: |
           cp -R conformance "$RUNNER_TEMP/suite"
