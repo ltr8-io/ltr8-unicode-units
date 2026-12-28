@@ -60,6 +60,12 @@ None.
   `str`, whose index counts code points, and octets. The Go and the Rust read a `string` or a
   `&str`, and octets, and count octets. Each reader converts the case's code-point index into its
   port's unit, as the contract's Indexes and lengths says.
+- **The TypeScript's octets are a `Uint8Array` of the caller's own realm.** A `Uint8Array` made in
+  another realm, as an iframe or a `vm` context, any other typed array and a `DataView` are refused
+  with a `TypeError`, before a property of them is read. A Node `Buffer`, a view at an offset into a
+  larger buffer and a view of a `SharedArrayBuffer` are each a `Uint8Array`, and are read as one. A
+  caller copies another realm's array in with `new Uint8Array(bytes)`. No case gives such a value,
+  so no answer of the suite differs.
 - **A row of [`surface.md`](surface.md) may name the host's own expression**, as Go's `len(s)`,
   Rust's `s.len()` and Python's `len(text)`, where the host answers the question exactly. The port
   then exports nothing for the row, and its reader asks the host's form, which the suite holds as it

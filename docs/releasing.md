@@ -51,10 +51,11 @@ Still to come:
   is made yet.
 - The milestone's closing (After, below).
 
-This repository is tagged `v1.0.0` at `ed0605f`, on the owner's word of 2026-12-16: the commit
-every port released 1.0.0 against, written to version 2 of the case format. The TypeScript, the
-Python, the Go and the Rust pin it still. The Java's reader reads version 3 on its `main`, not
-released, at this hub's `54c448c`, since ltr8-io/ltr8-unicode-units-java#19. The cases have not
+This repository is tagged `v1.0.0` at `ed0605f`, on the owner's word of 2026-12-16: the commit every
+port released 1.0.0 against, written to version 2 of the case format. The Python, the Go and the
+Rust pin it still. The Java's reader and the TypeScript's read version 3 on their `main`, not
+released: the Java's at this hub's `54c448c`, since ltr8-io/ltr8-unicode-units-java#19, and the
+TypeScript's at `65c48a5`, since ltr8-io/ltr8-unicode-units-typescript#14. The cases have not
 changed since; the contract's wording and the shared tools have.
 
 ## The rules every port keeps
