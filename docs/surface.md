@@ -125,6 +125,15 @@ A step's range is on the side it reads toward: `to` for `at` and `next`, `from` 
 `Character.codePointBefore` and `Character.offsetByCodePoints` by 1 and by -1 answer the same; the
 port's own forms add the range.
 
+## Writing
+
+No question of this library writes a value as text, so no port has what the case format calls a
+write: no write of a value under options, no write of a text, no write by parts and no check of a
+write, and no refusal for a value a write cannot write. Of the questions the contract's Judging a
+case lists, each port answers its reads alone, under the names above. The quotation, the escape and
+a code point's name each answer a text, and are reads of the rows above; none takes an option that
+bounds what it answers. No question refuses for a length, so no port's refusal carries a count.
+
 ## The host's own
 
 A port answers a question with its host's own implementation wherever that is faster than the port's
