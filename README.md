@@ -66,7 +66,9 @@ The conformance suite at `MAJOR.MINOR` is this repository at the tag `vMAJOR.MIN
 moves no tag here.
 
 The first project version is 1.0.0, and every port has released it. This repository is tagged
-`v1.0.0` at `ed0605f`, the commit every port pins.
+`v1.0.0` at `ed0605f`, the commit every port released it against. The TypeScript, the Python, the Go
+and the Rust pin it still. The Java's reader, on its `main`, not released, pins `54c448c`, written
+to version 3 of the case format, since ltr8-io/ltr8-unicode-units-java#19.
 
 ## Conformance
 
