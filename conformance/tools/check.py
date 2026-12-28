@@ -463,8 +463,9 @@ def main() -> None:
         print(fault)
     if len(faults) > 200:
         print(f"... and {len(faults) - 200} more of the hub's rules and answers")
+    # The shared check is given the hub's faults, so that its last line counts them with its own.
     try:
-        lc.main_check(SPEC, cases, None if args.cases else write_cases.families)
+        lc.main_check(SPEC, cases, None if args.cases else write_cases.families, faults)
     except SystemExit as e:
         sys.exit(1 if faults or e.code else 0)
 
