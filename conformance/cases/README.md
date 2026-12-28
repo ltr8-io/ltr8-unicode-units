@@ -607,14 +607,14 @@ of one octet each, since the table admits no `A0` after `ED`, and `F0 80 80 80` 
 ### The length of a refusal
 
 The contract's refusal for a reason holds the reason and an index and nothing else, and a reader
-holds a port's refusal to exactly those. Its `count` is of a refusal for a length alone, and no
-case of this library is refused for one (The options). The length of the maximal subpart refused,
-which each port's refusal carries beside its reason and index, is no such count. It is asked by a
-format of its own: `utf8-maximal-subpart`, whose value is that length, 0 where the octets are
-UTF-8. A port answers it from the refusal of its raising read, or of its refusal answered without
-raising. It is an integer answered for every input, so no reader misreads it, and the contract
-needs no key for it; the reason and the index are stated once, by `utf8-text`. Every case of `utf8-text` that refuses has a case of
-`utf8-maximal-subpart` of the same octets, whose id differs only in the format:
+holds a port's refusal to exactly those. Its `count` is of a refusal for a length alone, and no case
+of this library is refused for one (The options). The length of the maximal subpart refused, which
+each port's refusal carries beside its reason and index, is no such count. It is asked by a format
+of its own: `utf8-maximal-subpart`, whose value is that length, 0 where the octets are UTF-8. A port
+answers it from the refusal of its raising read, or of its refusal answered without raising. It is
+an integer answered for every input, so no reader misreads it, and the contract needs no key for it;
+the reason and the index are stated once, by `utf8-text`. Every case of `utf8-text` that refuses has
+a case of `utf8-maximal-subpart` of the same octets, whose id differs only in the format:
 `table-3-7.e0.utf8-text.4` and `table-3-7.e0.utf8-maximal-subpart.4`. The checker holds that.
 
 ### Counting a text
@@ -813,8 +813,8 @@ a rule the option breaks.
 
 No format has a `min_length`, a `max_length` or a `length`, and none refuses a text for its length:
 the bounds answer whether a count passes a limit, and refuse nothing. So no case is refused for a
-length, and none holds `count`. A count this library answers is the value of a format, in the unit
-its row above or The formats names: code points, UTF-8 octets or UTF-16 units.
+length, and none holds `count`. The counts this library answers are values of its formats, each in
+the unit The formats names for it: code points, UTF-8 octets or UTF-16 units.
 
 | Option | Format | Counts | Where a case does not set it |
 |---|---|---|---|
@@ -871,13 +871,14 @@ does not mark. Every port of this library reads octets.
 case of this suite marks either: no case is a refused write, and none is refused for a length. No
 port of this library has a write or a refusal for a length, so none has either to declare.
 
-`utf16_steps`, `first_lone_surrogate` and `negative_options` are this hub's own. `utf16_steps` marks every case of the four steps,
-`code-point-at`, `code-point-before`, `next-code-point-index` and `previous-code-point-index`, whose
-`index` counts UTF-16 units, which a port whose index counts code points or octets has no step over.
-`first_lone_surrogate` marks every case of `first-lone-surrogate`, a text that holds no lone
-surrogate among them, which a port whose string cannot hold one has no read of. `negative_options`
-marks every case with an option below 0, a bound's limit, an `index` or a `code_point`, which a port
-whose type for each holds no value below 0 cannot ask.
+`utf16_steps`, `first_lone_surrogate` and `negative_options` are this hub's own. `utf16_steps` marks
+every case of the four steps, `code-point-at`, `code-point-before`, `next-code-point-index` and
+`previous-code-point-index`, whose `index` counts UTF-16 units, which a port whose index counts code
+points or octets has no step over. `first_lone_surrogate` marks every case of
+`first-lone-surrogate`, a text that holds no lone surrogate among them, which a port whose string
+cannot hold one has no read of. `negative_options` marks every case with an option below 0, a
+bound's limit, an `index` or a `code_point`, which a port whose type for each holds no value below 0
+cannot ask.
 
 Java and TypeScript declare none of these. Python declares `utf16_steps`, Go `lone_surrogates`,
 `utf16_steps` and `first_lone_surrogate`, and Rust those three and `negative_options`;
@@ -965,8 +966,9 @@ ruff format --check conformance/tools  # the layout, by the same
 ```
 
 `ltr8cases.py` is ltr8-io-standards' shared code, copied byte for byte; it is changed there and
-synced. Its `plant --kind write` plants faults in the parts version 3 adds, a `count`, a `value` and
-the table of the writer's reasons, and this suite holds none of them: it copies the suite and
-changes nothing, so `check.py --cases` passes the copy. A new case goes at the end of its group in `write_cases.py`, so that no id moves: an id is
-its family, its group, its format and its place among that group's cases of that format. A new
-family is a new file here, written by the tool, with its row in the table above.
+synced. Its `plant --kind write` plants faults in the parts version 3 adds, a `count`, a `value`, a
+`max_length` and the table of the writer's reasons, and this suite holds none of them: it copies the
+suite and changes nothing, so `check.py --cases` passes the copy. A new case goes at the end of its
+group in `write_cases.py`, so that no id moves: an id is its family, its group, its format and its
+place among that group's cases of that format. A new family is a new file here, written by the tool,
+with its row in the table above.

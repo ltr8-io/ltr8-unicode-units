@@ -100,7 +100,8 @@ their reasons. In short:
 4. The suite has five capabilities a port may declare lacking: `octets`, `lone_surrogates`,
    `utf16_steps`, `first_lone_surrogate` and `negative_options`. The decision added the hub's own
    three: the steps over UTF-16 indexes, the first lone surrogate of a text that cannot hold one,
-   and an option below zero.
+   and an option below zero. Version 3 of the case format has since added two capabilities of an
+   answer, `write_reasons` and `count`, which no case of this suite marks and no port declares.
 5. A row of `docs/surface.md` may name the host's own expression, and the port then exports
    nothing for it.
 6. A refusal holds nothing of the input, in every ltr8 library. `quote` stays the caller's tool,
@@ -258,7 +259,7 @@ and GitHub's setting that restricts pull-request creation to collaborators enfor
 
 ```bash
 python3 conformance/tools/write_cases.py --check   # the families are what the writer writes
-python3 conformance/tools/check.py                 # the contract, the formats, the table
+python3 conformance/tools/check.py                 # the contract, the formats, the answers
 ruff check conformance/tools && ruff format --check conformance/tools
 python3 conformance/tools/ltr8cases.py plant --kind answer --out DIR   # a copy with wrong answers
 gh issue list --milestone 1.0.0                    # once the milestone is made, for the release

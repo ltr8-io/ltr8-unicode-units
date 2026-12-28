@@ -66,7 +66,14 @@ all that its author needs.
   [`differences.md`](differences.md), Capability declarations, and asserts how many it runs and
   skips for each declaration.
 - A wrong answer planted in a copy of the cases is shown to fail it. `ltr8cases.py plant` makes the
-  copy, and the contract's section The tools has the command.
+  copy, and the README's section The tools has the command.
+- Its own tests prove each comparison it makes, by a planted wrong answer of each kind in place of
+  the port's, which it fails (the README, A reader's own tests). A comparison that no planted answer
+  fails compares nothing. Of the kinds the contract lists, this suite's cases state the verdict, the
+  reason, the index, the kind of the refusal, a syntax refusal of UTF-8 or `OUT_OF_RANGE`, and the
+  value read. They state no constraint, count, bound, text written or write, since no question of
+  this library refuses for a length or writes a value ([`surface.md`](surface.md), Writing), so a
+  reader of this suite makes none of those comparisons.
 - The port's own tests hold what no case states:
   - **the bounds read no further than they need**: a text whose length settles a bound is answered
     reading no character of it, and any other is read no further than the answer needs, held by a

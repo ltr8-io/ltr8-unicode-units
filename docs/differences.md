@@ -24,6 +24,11 @@ capabilities). A case marked by two declarations is skipped once.
 A port's reader asserts the number of cases it runs and skips for each declaration, against the
 suite it pins.
 
+No port declares `write_reasons` or `count`, the contract's capabilities of an answer, which skip
+no case. No port has a write ([`surface.md`](surface.md), Writing), and no refusal of a port is for
+a length, so neither leaves a part of an answer uncompared here, and no case of the suite marks
+either.
+
 - **`lone_surrogates`.** A Go `string` holds a lone surrogate only as the octets `ED A0 80`, which
   are no UTF-8 and three maximal subparts, so every count of it in code points would differ from
   the case's. A Rust `&str` holds none. A Python `str` holds them, and counts each one.
