@@ -17,8 +17,8 @@ first built in ltr8-io-tson-java's `ltr8-unicode-units` module and ltr8-io-tson-
 each question has a whole form and a range form `(…, from, to)`, and each that reads octets takes a
 `byte[]` or a `ByteBuffer`, the buffer read by absolute index from its position to its limit. In
 TypeScript `from` and `to` are optional arguments of the one function, and octets are a
-`Uint8Array`. The TypeScript's modules are the Java's classes, `codePoints.ts`, `utf8.ts`,
-`utf16.ts` and `quote.ts`, each exporting plain functions whose names carry the unit, from one entry
+`Uint8Array`. The TypeScript's modules are `codePoints.ts`, `utf8.ts`, `utf16.ts` and `quote.ts`,
+each exporting plain functions whose names carry the unit, from one entry
 point. In Rust the functions are the crate's root, a question over octets takes
 `&(impl AsRef<[u8]> + ?Sized)`, so a `str`, a `[u8]`, a `String` or a `Vec<u8>` by reference,
 unless its row names a `&[u8]`, the two UTF-16 indexes take a `&str`, and a range is the host's
@@ -34,7 +34,7 @@ reads "none", the row is a capability that the port declares it lacks
 `pos` and `endpos`, clamped as `re` clamps them; a question that reads text takes a `str` and one
 that reads octets takes `bytes`, a `bytearray` or a `memoryview`, and `quote`, `escape`,
 `code_point_length` and the code-point bounds take either. A code-point index counts from `pos`, but
-for `lone_surrogate_index`'s, which counts from the start of the whole text as the Java's does, and
+for `lone_surrogate_index`'s, which counts from the start of the whole text, and
 a UTF-16 or an octet index counts from the start of the whole. The package exports 22 names, and a
 refusal is a `Utf8SyntaxError`, a `ValueError` with the reason, the index and the subpart's length
 as its attributes. In Go each question over text is a function of a `string` and, where it reads
