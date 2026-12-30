@@ -17,10 +17,15 @@ here.
 
 Every port has released 1.0.0: the Java, the TypeScript, the Python, the Go and the Rust. The
 conformance suite's stated cases are written, in `conformance/cases/`, and each port's own test, its
-reader, asks them at a commit of this hub that the port pins. The comparison of ports is not
-written. The library holds no Unicode data that changes between versions: graphemes, normalization
-and case belong to ltr8-unicode-identifier. Every other ltr8 library comes to depend on this one for
-the length of a text. The quotation is a caller's tool, and no refusal uses it.
+reader, asks them at a commit of this hub that the port pins. On every port's `main`, not
+released, the reader reads version 3 of the case format, at this hub's `840fa68`. The Java and the
+TypeScript each have a reader of their own. The Python, the Go and the Rust read the suite with the
+reader shared by the ports of their language, kept in the ltr8-datetime port (`tests/hub/` in
+Python, `hubsuite/` in Go, `tests/reader/` in Rust), with an adapter of each port's own. The
+comparison of ports is not written. The library holds no Unicode data that changes between
+versions: graphemes, normalization and case belong to ltr8-unicode-identifier. Every other ltr8
+library comes to depend on this one for the length of a text. The quotation is a caller's tool,
+and no refusal uses it.
 
 ## The ports
 
@@ -178,8 +183,9 @@ its message or its cause.
 2. Where the defect is one of an answer, the case that shows it, added to the suite
    (`conformance/tools/write_cases.py`) and so to each port's own test.
 3. The change merged here first. Each port pins the commit of this hub that it reads, by its full
-   SHA, so a case reaches a port when a pull request there moves the pin: `SUITE_PIN` in the Java,
-   and `HUB_PIN` in `scripts/fetch-references.sh` of the other four.
+   SHA, so a case reaches a port when a pull request there moves the pin: `SUITE_PIN` in the Java
+   and the Python, and `HUB_PIN` in `scripts/fetch-references.sh` of the TypeScript, the Go and the
+   Rust.
 4. A pull request in each port affected, each made on a branch by a worker (`/port-work`), by that
    port's own `CLAUDE.md`. Each names the issue, and the issue links each.
 5. Each pull request of code is assessed by an agent that did not write it (`/port-work`, The
@@ -268,7 +274,8 @@ git branch -r --merged origin/main                 # in a repository: branches t
 ```
 
 A port's checks are its own `CLAUDE.md`'s. The Java needs `scripts/fetch-suite.sh` before
-`./gradlew build`; the others' test runs need `scripts/fetch-references.sh` first. Each fetches the
+`./gradlew build`, and the Python's test run needs its `scripts/fetch-suite.sh` first; the
+TypeScript's, the Go's and the Rust's need `scripts/fetch-references.sh` first. Each fetches the
 commit the port pins. The Java's script and the Python's read it from the sibling checkout of this
 hub where that holds the commit, and otherwise from GitHub; the TypeScript's, the Go's and the
 Rust's always fetch it from GitHub.
